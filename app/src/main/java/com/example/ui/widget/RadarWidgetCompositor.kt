@@ -44,9 +44,13 @@ import kotlinx.coroutines.coroutineScope
  *    (labelled LIVE NOW) instead of failing the whole bake. A live
  *    frame that fails or is blank steps back 5 min at a time and
  *    bakes the most recent frame that works.
- * 3. The CRT baked in on Canvas, in the same order and with the
- *    same numbers as [CrtFilterLayer] draws it in-app: warm
- *    phosphor tint, scanlines, aperture grille, then the vignette.
+ * 3. The CRT baked in on Canvas, in the same order as
+ *    [CrtFilterLayer] draws it in-app — warm phosphor tint,
+ *    scanlines, aperture grille, then the vignette — but with
+ *    the WIDGET-ONLY lighter mask from [RadarWidgetCrt]
+ *    (audit #3: half-strength scanlines, grille dropped), not
+ *    the full-size in-app numbers. Tint and vignette keep the
+ *    in-app [CrtFilter] numbers.
  *    The vignette is the FIXED one Worker A shipped: the multi-stop
  *    radial gradient from [CrtFilter.vignetteStops()] on a radius of
  *    the full centre-to-corner distance — transparent until 55% of
@@ -447,13 +451,18 @@ object RadarWidgetCompositor {
     // -- CRT bake (Canvas re-implementation of CrtFilterLayer) ----------
 
     /**
-     * The CRT, baked onto [canvas] in the same order and with the
-     * same numbers as [CrtFilterLayer] draws it in-app: warm
-     * phosphor tint, horizontal scanlines, vertical aperture-grille
-     * stripes, then the vignette — the FIXED multi-stop radial
-     * gradient from [CrtFilter.vignetteStops()] on the full
-     * centre-to-corner radius. The density is the widget bitmap's
-     * assumed ~2.6, so a 3dp pitch is ~7.8 px here.
+     * The CRT, baked onto [canvas] in the same order as
+     * [CrtFilterLayer] draws it in-app: warm phosphor tint,
+     * horizontal scanlines, vertical aperture-grille stripes,
+     * then the vignette — the FIXED multi-stop radial gradient
+     * from [CrtFilter.vignetteStops()] on the full centre-to-corner
+     * radius. The mask is the WIDGET-ONLY lighter set from
+     * [RadarWidgetCrt] (audit #3: scanline alpha 0.05, half the
+     * in-app 0.10; grille dropped) — the full-size in-app numbers
+     * read as black striping + a grille grid on the small dark
+     * basemap. Tint and vignette keep the in-app [CrtFilter]
+     * numbers. The density is the widget bitmap's assumed ~2.6,
+     * so a 3dp pitch is ~7.8 px here.
      */
     fun bakeCrt(canvas: Canvas) {
         val width = RADAR_WIDGET_WIDTH_PX.toFloat()
@@ -467,30 +476,37 @@ object RadarWidgetCompositor {
         }
         canvas.drawRect(0f, 0f, width, height, tintPaint)
 
-        // Horizontal scanlines, top to bottom.
+        // Horizontal scanlines, top to bottom — widget-only
+        // lighter alpha (RadarWidgetCrt, audit #3).
         val scanPaint = Paint().apply {
             color = Color.BLACK
-            alpha = (CrtFilter.SCANLINE_ALPHA * 255).roundToInt()
-            strokeWidth = CrtFilter.scanlineThicknessPx(density)
+            alpha = (RadarWidgetCrt.SCANLINE_ALPHA * 255).roundToInt()
+            strokeWidth = RadarWidgetCrt.scanlineThicknessPx(density)
         }
         var y = 0f
-        val scanSpacing = CrtFilter.scanlineSpacingPx(density)
+        val scanSpacing = RadarWidgetCrt.scanlineSpacingPx(density)
         while (y < height) {
             canvas.drawLine(0f, y, width, y, scanPaint)
             y += scanSpacing
         }
 
-        // Vertical aperture-grille stripes, left to right.
-        val grillePaint = Paint().apply {
-            color = Color.BLACK
-            alpha = (CrtFilter.GRILLE_ALPHA * 255).roundToInt()
-            strokeWidth = CrtFilter.grilleThicknessPx(density)
-        }
-        var x = 0f
-        val grilleSpacing = CrtFilter.grilleSpacingPx(density)
-        while (x < width) {
-            canvas.drawLine(x, 0f, x, height, grillePaint)
-            x += grilleSpacing
+        // Vertical aperture-grille stripes, left to right —
+        // DROPPED for the widget bake (RadarWidgetCrt.GRILLE_ALPHA
+        // is 0, audit #3: the grille read as a grid on the dark
+        // basemap). The pass is kept behind the alpha guard so the
+        // grille can be re-enabled by raising that one constant.
+        if (RadarWidgetCrt.GRILLE_ALPHA > 0f) {
+            val grillePaint = Paint().apply {
+                color = Color.BLACK
+                alpha = (RadarWidgetCrt.GRILLE_ALPHA * 255).roundToInt()
+                strokeWidth = RadarWidgetCrt.grilleThicknessPx(density)
+            }
+            var x = 0f
+            val grilleSpacing = RadarWidgetCrt.grilleSpacingPx(density)
+            while (x < width) {
+                canvas.drawLine(x, 0f, x, height, grillePaint)
+                x += grilleSpacing
+            }
         }
 
         // Vignette: the FIXED stops — transparent until 55% of
