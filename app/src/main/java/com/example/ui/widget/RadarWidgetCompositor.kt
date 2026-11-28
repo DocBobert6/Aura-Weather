@@ -44,9 +44,13 @@ import kotlinx.coroutines.coroutineScope
  *    (labelled LIVE NOW) instead of failing the whole bake. A live
  *    frame that fails or is blank steps back 5 min at a time and
  *    bakes the most recent frame that works.
- * 3. The CRT baked in on Canvas, in the same order and with the
- *    same numbers as [CrtFilterLayer] draws it in-app: warm
- *    phosphor tint, scanlines, aperture grille, then the vignette.
+ * 3. The CRT baked in on Canvas, in the same order as
+ *    [CrtFilterLayer] draws it in-app — warm phosphor tint,
+ *    scanlines, aperture grille, then the vignette — but with
+ *    the WIDGET-ONLY lighter mask from [RadarWidgetCrt]
+ *    (audit #3: half-strength scanlines, grille dropped), not
+ *    the full-size in-app numbers. Tint and vignette keep the
+ *    in-app [CrtFilter] numbers.
  *    The vignette is the FIXED one Worker A shipped: the multi-stop
  *    radial gradient from [CrtFilter.vignetteStops()] on a radius of
  *    the full centre-to-corner distance — transparent until 55% of
@@ -91,7 +95,11 @@ import kotlinx.coroutines.coroutineScope
  *
  * The result is an RGB_565 bitmap: 830x290x2 = 481,400 B
  * ([radarWidgetBitmapByteCount]), well inside the serialized
- * RemoteViews image limit.
+ * RemoteViews image limit. [bake] takes an optional size
+ * ([radarBakeSizePx], 0.4.2 resize work): a resized radar widget
+ * re-bakes at its new size instead of center-cropping the
+ * default bake — the default is today's 830x290, so existing
+ * callers bake exactly what they baked before.
  */
 sealed class RadarWidgetBakeResult {
     /** Baked bitmap, its label line, and the frame's valid time (epoch ms). */
@@ -124,18 +132,26 @@ object RadarWidgetCompositor {
      * Bake one widget image for [place] at [now]. [fetcher] is
      * caller-owned (the updater creates one per bake and closes it);
      * [generationId] tags the fetcher's single-flight map.
+     * [widthPx] / [heightPx] are the bake size (default today's
+     * 830x290); the tile grid, the MRMS export size and the CRT
+     * extents all follow them, so a resized placement gets a
+     * bake of its own shape instead of a cropped default.
      */
     suspend fun bake(
         place: Place,
         now: Instant,
         fetcher: CoalescingFetcher,
-        generationId: Long
+        generationId: Long,
+        widthPx: Int = RADAR_WIDGET_WIDTH_PX,
+        heightPx: Int = RADAR_WIDGET_HEIGHT_PX
     ): RadarWidgetBakeResult {
         val step = radarWidgetStepIndex(now)
-        val grid = radarWidgetTileGrid(place.point.lat, place.point.lon)
+        val grid = radarWidgetTileGrid(
+            place.point.lat, place.point.lon, widthPx, heightPx
+        )
         val base = Bitmap.createBitmap(
-            RADAR_WIDGET_WIDTH_PX,
-            RADAR_WIDGET_HEIGHT_PX,
+            widthPx,
+            heightPx,
             Bitmap.Config.RGB_565
         )
         val canvas = Canvas(base)
@@ -157,7 +173,10 @@ object RadarWidgetCompositor {
         // whose HRRR lead has not published falls back to the live
         // MRMS frame instead of failing the bake (Item 4).
         val drawn: OverlayResult = when (step) {
-            0 -> drawLiveOverlay(canvas, fetcher, generationId, grid, now)
+            0 -> drawLiveOverlay(
+                canvas, fetcher, generationId, grid, now,
+                widthPx = widthPx, heightPx = heightPx
+            )
             else -> {
                 when (val overlay = fetchHrrrOverlay(fetcher, generationId, grid, now, step)) {
                     is HrrrOverlay.Ready -> {
@@ -186,7 +205,9 @@ object RadarWidgetCompositor {
                             generationId,
                             grid,
                             now,
-                            displayStep = radarWidgetOverlayStep(step, hrrrFailed = true)
+                            displayStep = radarWidgetOverlayStep(step, hrrrFailed = true),
+                            widthPx = widthPx,
+                            heightPx = heightPx
                         )
                     }
                 }
@@ -229,7 +250,7 @@ object RadarWidgetCompositor {
             blip.centerXPx.toFloat(), blip.centerYPx.toFloat(),
             blip.ringRadiusPx, ringPaint
         )
-        bakeCrt(canvas)
+        bakeCrt(canvas, widthPx, heightPx)
         return RadarWidgetBakeResult.Success(
             bitmap = base,
             label = radarWidgetLabel(displayStep, Instant.ofEpochMilli(frameTimeMs), place.zoneId, stale = stale),
@@ -264,9 +285,12 @@ object RadarWidgetCompositor {
         generationId: Long,
         grid: RadarWidgetTileGrid,
         now: Instant,
-        displayStep: Int = radarWidgetOverlayStep(0, hrrrFailed = false)
+        displayStep: Int = radarWidgetOverlayStep(0, hrrrFailed = false),
+        widthPx: Int = RADAR_WIDGET_WIDTH_PX,
+        heightPx: Int = RADAR_WIDGET_HEIGHT_PX
     ): OverlayResult {
-        return when (val overlay = fetchMrmsOverlay(fetcher, generationId, grid, now)) {
+        val overlay = fetchMrmsOverlay(fetcher, generationId, grid, now, widthPx, heightPx)
+        return when (overlay) {
             is MrmsOverlay.Ready -> {
                 canvas.drawBitmap(overlay.bitmap, 0f, 0f, null)
                 overlay.bitmap.recycle()
@@ -322,7 +346,9 @@ object RadarWidgetCompositor {
         fetcher: CoalescingFetcher,
         generationId: Long,
         grid: RadarWidgetTileGrid,
-        now: Instant
+        now: Instant,
+        widthPx: Int = RADAR_WIDGET_WIDTH_PX,
+        heightPx: Int = RADAR_WIDGET_HEIGHT_PX
     ): MrmsOverlay {
         val serviceInfo = fetcher.fetchText(MRMS_SERVICE_INFO_URL, generationId)
         val newestMs = radarWidgetNewestMrmsTimeMs(serviceInfo)
@@ -337,8 +363,8 @@ object RadarWidgetCompositor {
             val url = mrmsExportImageUrl(
                 bbox,
                 frameTimeMs,
-                RADAR_WIDGET_WIDTH_PX,
-                RADAR_WIDGET_HEIGHT_PX
+                widthPx,
+                heightPx
             )
             val result = fetcher.fetch(url, generationId)
             val bytes = (result as? FetchResult.Success)?.bytes
@@ -369,8 +395,8 @@ object RadarWidgetCompositor {
             // stretched over the whole bitmap.
             val stretched = Bitmap.createScaledBitmap(
                 decoded,
-                RADAR_WIDGET_WIDTH_PX,
-                RADAR_WIDGET_HEIGHT_PX,
+                widthPx,
+                heightPx,
                 true
             )
             decoded.recycle()
@@ -447,17 +473,31 @@ object RadarWidgetCompositor {
     // -- CRT bake (Canvas re-implementation of CrtFilterLayer) ----------
 
     /**
-     * The CRT, baked onto [canvas] in the same order and with the
-     * same numbers as [CrtFilterLayer] draws it in-app: warm
-     * phosphor tint, horizontal scanlines, vertical aperture-grille
-     * stripes, then the vignette — the FIXED multi-stop radial
-     * gradient from [CrtFilter.vignetteStops()] on the full
-     * centre-to-corner radius. The density is the widget bitmap's
-     * assumed ~2.6, so a 3dp pitch is ~7.8 px here.
+     * The CRT, baked onto [canvas] in the same order as
+     * [CrtFilterLayer] draws it in-app: warm phosphor tint,
+     * horizontal scanlines, vertical aperture-grille stripes,
+     * then the vignette — the FIXED multi-stop radial gradient
+     * from [CrtFilter.vignetteStops()] on the full centre-to-corner
+     * radius. The mask is the WIDGET-ONLY lighter set from
+     * [RadarWidgetCrt] (audit #3: scanline alpha 0.05, half the
+     * in-app 0.10; grille dropped) — the full-size in-app numbers
+     * read as black striping + a grille grid on the small dark
+     * basemap. Tint and vignette keep the in-app [CrtFilter]
+     * numbers. The density is the widget bitmap's assumed ~2.6,
+     * so a 3dp pitch is ~7.8 px here.
+     *
+     * [widthPx] / [heightPx] are the canvas extents (default
+     * today's 830x290, 0.4.2 resize work): only the extents are
+     * parameterised, so a resized bake gets its CRT over its own
+     * pixels. The numbers and order above are unchanged.
      */
-    fun bakeCrt(canvas: Canvas) {
-        val width = RADAR_WIDGET_WIDTH_PX.toFloat()
-        val height = RADAR_WIDGET_HEIGHT_PX.toFloat()
+    fun bakeCrt(
+        canvas: Canvas,
+        widthPx: Int = RADAR_WIDGET_WIDTH_PX,
+        heightPx: Int = RADAR_WIDGET_HEIGHT_PX
+    ) {
+        val width = widthPx.toFloat()
+        val height = heightPx.toFloat()
         val density = RADAR_WIDGET_DENSITY
 
         // Warm phosphor glass over the whole image.
@@ -467,30 +507,37 @@ object RadarWidgetCompositor {
         }
         canvas.drawRect(0f, 0f, width, height, tintPaint)
 
-        // Horizontal scanlines, top to bottom.
+        // Horizontal scanlines, top to bottom — widget-only
+        // lighter alpha (RadarWidgetCrt, audit #3).
         val scanPaint = Paint().apply {
             color = Color.BLACK
-            alpha = (CrtFilter.SCANLINE_ALPHA * 255).roundToInt()
-            strokeWidth = CrtFilter.scanlineThicknessPx(density)
+            alpha = (RadarWidgetCrt.SCANLINE_ALPHA * 255).roundToInt()
+            strokeWidth = RadarWidgetCrt.scanlineThicknessPx(density)
         }
         var y = 0f
-        val scanSpacing = CrtFilter.scanlineSpacingPx(density)
+        val scanSpacing = RadarWidgetCrt.scanlineSpacingPx(density)
         while (y < height) {
             canvas.drawLine(0f, y, width, y, scanPaint)
             y += scanSpacing
         }
 
-        // Vertical aperture-grille stripes, left to right.
-        val grillePaint = Paint().apply {
-            color = Color.BLACK
-            alpha = (CrtFilter.GRILLE_ALPHA * 255).roundToInt()
-            strokeWidth = CrtFilter.grilleThicknessPx(density)
-        }
-        var x = 0f
-        val grilleSpacing = CrtFilter.grilleSpacingPx(density)
-        while (x < width) {
-            canvas.drawLine(x, 0f, x, height, grillePaint)
-            x += grilleSpacing
+        // Vertical aperture-grille stripes, left to right —
+        // DROPPED for the widget bake (RadarWidgetCrt.GRILLE_ALPHA
+        // is 0, audit #3: the grille read as a grid on the dark
+        // basemap). The pass is kept behind the alpha guard so the
+        // grille can be re-enabled by raising that one constant.
+        if (RadarWidgetCrt.GRILLE_ALPHA > 0f) {
+            val grillePaint = Paint().apply {
+                color = Color.BLACK
+                alpha = (RadarWidgetCrt.GRILLE_ALPHA * 255).roundToInt()
+                strokeWidth = RadarWidgetCrt.grilleThicknessPx(density)
+            }
+            var x = 0f
+            val grilleSpacing = RadarWidgetCrt.grilleSpacingPx(density)
+            while (x < width) {
+                canvas.drawLine(x, 0f, x, height, grillePaint)
+                x += grilleSpacing
+            }
         }
 
         // Vignette: the FIXED stops — transparent until 55% of

@@ -115,17 +115,18 @@ fun stripHourCount(minWidthDp: Int): Int = when {
  * The ticker-strip fact (Item 3): the main widget's blue strip shows
  * ONE fact per update — the widget host cannot animate or rotate, so
  * the fact is picked deterministically from the fetch hour and swaps
- * on the next refresh. The facts are, in rotation order, high/low,
- * the updated line, the condition, and (when the strip hours exist)
- * the next hour's temp. Pure, so it is unit-testable.
+ * on the next refresh.
+ *
+ * 0.4.2 (audit #3): the ticker must never repeat a fact the body
+ * already shows. The body shows high/low and the condition, so the
+ * rotation is only the facts NOT in the body, in rotation order: the
+ * updated line, and (when the strip hours exist) the next hour's
+ * temp. Same deterministic by-fetch-hour selection over the reduced
+ * list. Pure, so it is unit-testable.
  */
 fun WidgetState.tickerFact(): String {
     val display = toDisplay()
-    val facts = mutableListOf(
-        display.highLowText,
-        display.updatedText,
-        display.conditionText
-    )
+    val facts = mutableListOf(display.updatedText)
     nextHourFact()?.let { facts.add(it) }
     val index = ((fetchedAt.epochSecond / 3600) % facts.size).toInt()
     return facts[index]

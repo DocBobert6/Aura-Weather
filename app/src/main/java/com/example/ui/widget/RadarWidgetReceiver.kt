@@ -3,6 +3,7 @@ package com.example.ui.widget
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.os.Bundle
 import android.util.Log
 import com.example.data.work.RadarWidgetScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -59,6 +60,36 @@ class RadarWidgetReceiver : AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         RadarWidgetScheduler.enqueue(context)
+    }
+
+    /**
+     * Resize (0.4.2, audit #3 item 3): the platform never called
+     * this before, so a resize left the old 830x290 bake
+     * center-cropped to the new placement. Now the resized widget
+     * re-bakes at its new size ([RadarWidgetUpdater.updateRadarForWidget]).
+     * A resize whose target bake size matches the cached bake
+     * re-renders from the cache instead (no network); a failed
+     * resize bake shows the stale image, never a blank — and never
+     * enqueues the placement retry (a drag can fire this repeatedly).
+     */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        val minWidth = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val minHeight = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val result = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                RadarWidgetUpdater.updateRadarForWidget(
+                    context, appWidgetId, minWidth, minHeight
+                )
+            } finally {
+                result.finish()
+            }
+        }
     }
 
     override fun onDisabled(context: Context) {

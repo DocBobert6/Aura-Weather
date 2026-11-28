@@ -3,6 +3,7 @@ package com.example.ui.widget
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.os.Bundle
 import com.example.data.work.WidgetUpdateScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,6 +41,33 @@ class HourlyStripWidgetReceiver : AppWidgetProvider() {
 
     override fun onEnabled(context: Context) {
         WidgetUpdateScheduler.enqueue(context)
+    }
+
+    /**
+     * Resize (0.4.2, audit #3 item 3): the platform never called
+     * this before, so a resize left the old fixed-size render in
+     * place — small content in more navy when grown, clipped
+     * content when shrunk. Now the resized widget re-renders from
+     * the cache at its new size ([WidgetUpdater.updateStripForWidget]).
+     */
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        val minWidth = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        val minHeight = newOptions.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        val result = goAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                WidgetUpdater.updateStripForWidget(
+                    context, appWidgetManager, appWidgetId, minWidth, minHeight
+                )
+            } finally {
+                result.finish()
+            }
+        }
     }
 
     override fun onDisabled(context: Context) {

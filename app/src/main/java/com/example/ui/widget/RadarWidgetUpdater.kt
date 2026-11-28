@@ -22,6 +22,17 @@ import kotlinx.coroutines.withContext
  * invented weather, never a blank. No selected place renders the
  * empty prompt, like the other widgets.
  *
+ * Size-aware (0.4.2, audit #3 item 3): every placed widget bakes
+ * at ITS OWN size — the updater groups placed widgets by their
+ * sizing ([radarWidgetSizing] from each id's options) and bakes
+ * once per distinct size, so a resized widget gets a bake of its
+ * own shape instead of a center-cropped default. The resize path
+ * ([updateRadarForWidget]) bakes just the resized widget at its
+ * new size; when the cached bake already matches that size it
+ * re-renders from the cache instead (no network — a resize inside
+ * the DEFAULT band re-bakes to the same 830x290, so this is the
+ * common case).
+ *
  * A widget failure must never crash the caller, so every failure
  * inside here is contained and reported as an [Outcome], never
  * thrown — but it is LOGGED with its reason (Item 4 refinement):
@@ -66,7 +77,7 @@ object RadarWidgetUpdater {
         NO_WIDGETS
     }
 
-    /** Re-render every placed radar widget. */
+    /** Re-render every placed radar widget, each at its own bake size. */
     suspend fun updateRadar(context: Context): Outcome {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(
@@ -85,6 +96,116 @@ object RadarWidgetUpdater {
         }
     }
 
+    /**
+     * Re-render ONE radar widget at its new size (the resize path):
+     * [minWidthDp] / [minHeightDp] come from the
+     * `onAppWidgetOptionsChanged` bundle. A failed resize bake shows
+     * the stale image, never a blank — and never enqueues the
+     * placement retry (a drag can fire this repeatedly).
+     */
+    suspend fun updateRadarForWidget(
+        context: Context,
+        appWidgetId: Int,
+        minWidthDp: Int,
+        minHeightDp: Int
+    ): Outcome {
+        val manager = AppWidgetManager.getInstance(context)
+        return runCatching {
+            withContext(Dispatchers.IO) {
+                updateRadarForWidgetInternal(context, manager, appWidgetId, minWidthDp, minHeightDp)
+            }
+        }.getOrElse {
+            Log.w(TAG, "radar widget resize update threw; showing stale or unavailable", it)
+            renderStaleOrUnavailable(context, manager, intArrayOf(appWidgetId))
+        }
+    }
+
+    private suspend fun updateRadarForWidgetInternal(
+        context: Context,
+        manager: AppWidgetManager,
+        appWidgetId: Int,
+        minWidthDp: Int,
+        minHeightDp: Int
+    ): Outcome {
+        val container = (context.applicationContext as AuraWeatherApp).container
+        val place = container.weatherRepository.getSelectedPlace()
+            ?: run {
+                manager.updateAppWidget(
+                    appWidgetId,
+                    WidgetRemoteViews.buildRadar(
+                        context, null, "", showEmptyPrompt = true,
+                        sizing = radarWidgetSizing(minWidthDp, minHeightDp)
+                    )
+                )
+                return Outcome.NO_PLACE
+            }
+        val sizing = radarWidgetSizing(minWidthDp, minHeightDp)
+        val target = sizing.bakeSize
+        val cached = RadarWidgetCache.load(context)
+        if (cached != null &&
+            cached.bitmap.width == target.widthPx &&
+            cached.bitmap.height == target.heightPx
+        ) {
+            // The cached bake already IS this size: re-render it at
+            // the new label size, no network. (A resize inside the
+            // DEFAULT band targets 830x290, the size every periodic
+            // bake already produces, so this is the common case.)
+            Log.d(
+                TAG,
+                "radar resize: cached bake already " +
+                    "${target.widthPx}x${target.heightPx}; re-rendering"
+            )
+            manager.updateAppWidget(
+                appWidgetId,
+                WidgetRemoteViews.buildRadar(
+                    context, cached.bitmap, cached.label,
+                    showEmptyPrompt = false, sizing = sizing
+                )
+            )
+            return Outcome.UPDATED
+        }
+        val now = Instant.now()
+        val fetcher = CoalescingFetcher()
+        try {
+            return when (
+                val baked = RadarWidgetCompositor.bake(
+                    place, now, fetcher, now.toEpochMilli(),
+                    target.widthPx, target.heightPx
+                )
+            ) {
+                is RadarWidgetBakeResult.Success -> {
+                    RadarWidgetCache.save(context, baked.bitmap, baked.label, baked.frameTimeMs)
+                    setHasFailedBake(context, failed = false)
+                    Log.d(
+                        TAG,
+                        "radar widget resized: ${baked.label} " +
+                            "at ${target.widthPx}x${target.heightPx}"
+                    )
+                    manager.updateAppWidget(
+                        appWidgetId,
+                        WidgetRemoteViews.buildRadar(
+                            context, baked.bitmap, baked.label,
+                            showEmptyPrompt = false, sizing = sizing
+                        )
+                    )
+                    Outcome.UPDATED
+                }
+                is RadarWidgetBakeResult.Failed -> {
+                    Log.d(
+                        TAG,
+                        "radar resize bake failed: ${baked.reason}; " +
+                            "showing stale or unavailable"
+                    )
+                    renderStaleOrUnavailable(
+                        context, manager, intArrayOf(appWidgetId), sizing
+                    )
+                }
+            }
+        } finally {
+            fetcher.close()
+        }
+    }
+
     private suspend fun updateRadarInternal(
         context: Context,
         manager: AppWidgetManager,
@@ -96,7 +217,10 @@ object RadarWidgetUpdater {
                 ids.forEach { id ->
                     manager.updateAppWidget(
                         id,
-                        WidgetRemoteViews.buildRadar(context, null, "", showEmptyPrompt = true)
+                        WidgetRemoteViews.buildRadar(
+                            context, null, "", showEmptyPrompt = true,
+                            sizing = radarSizingFor(manager, id)
+                        )
                     )
                 }
                 return Outcome.NO_PLACE
@@ -104,27 +228,77 @@ object RadarWidgetUpdater {
         val now = Instant.now()
         val fetcher = CoalescingFetcher()
         try {
-            return when (val baked = RadarWidgetCompositor.bake(place, now, fetcher, now.toEpochMilli())) {
-                is RadarWidgetBakeResult.Success -> {
-                    RadarWidgetCache.save(context, baked.bitmap, baked.label, baked.frameTimeMs)
-                    setHasFailedBake(context, failed = false)
-                    Log.d(TAG, "radar widget updated: ${baked.label}")
-                    ids.forEach { id ->
-                        manager.updateAppWidget(
-                            id,
-                            WidgetRemoteViews.buildRadar(context, baked.bitmap, baked.label, showEmptyPrompt = false)
+            // One bake per distinct placement size (usually one — a
+            // single placed widget); each group renders its own bake
+            // at its own size, so a resized widget is never stuck
+            // with another placement's bake.
+            val groups = ids.toList().groupBy { id -> radarSizingFor(manager, id) }
+            var anyUpdated = false
+            var anyStaleShown = false
+            var lastOutcome = Outcome.UNAVAILABLE
+            for ((sizing, groupIds) in groups) {
+                val target = sizing.bakeSize
+                val outcome = when (
+                    val baked = RadarWidgetCompositor.bake(
+                        place, now, fetcher, now.toEpochMilli(),
+                        target.widthPx, target.heightPx
+                    )
+                ) {
+                    is RadarWidgetBakeResult.Success -> {
+                        RadarWidgetCache.save(context, baked.bitmap, baked.label, baked.frameTimeMs)
+                        setHasFailedBake(context, failed = false)
+                        Log.d(
+                            TAG,
+                            "radar widget updated: ${baked.label} " +
+                                "at ${target.widthPx}x${target.heightPx}"
+                        )
+                        groupIds.forEach { id ->
+                            manager.updateAppWidget(
+                                id,
+                                WidgetRemoteViews.buildRadar(
+                                    context, baked.bitmap, baked.label,
+                                    showEmptyPrompt = false, sizing = sizing
+                                )
+                            )
+                        }
+                        Outcome.UPDATED
+                    }
+                    is RadarWidgetBakeResult.Failed -> {
+                        Log.d(
+                            TAG,
+                            "radar widget bake failed: ${baked.reason}; " +
+                                "showing stale or unavailable"
+                        )
+                        renderStaleOrUnavailable(
+                            context, manager, groupIds.toIntArray(), sizing
                         )
                     }
-                    Outcome.UPDATED
                 }
-                is RadarWidgetBakeResult.Failed -> {
-                    Log.d(TAG, "radar widget bake failed: ${baked.reason}; showing stale or unavailable")
-                    renderStaleOrUnavailable(context, manager, ids)
-                }
+                if (outcome == Outcome.UPDATED) anyUpdated = true
+                if (outcome == Outcome.STALE_SHOWN) anyStaleShown = true
+                lastOutcome = outcome
+            }
+            return when {
+                anyUpdated -> Outcome.UPDATED
+                anyStaleShown -> Outcome.STALE_SHOWN
+                else -> lastOutcome
             }
         } finally {
             fetcher.close()
         }
+    }
+
+    /**
+     * One widget's sizing from the manager's options. A
+     * missing/unreadable bundle reports 0x0, which [WidgetSizing]
+     * maps to today's rendering (the default sizing) — a widget
+     * never bakes at a degenerate size for a missing bundle.
+     */
+    private fun radarSizingFor(manager: AppWidgetManager, appWidgetId: Int): RadarWidgetSizing {
+        val options = runCatching { manager.getAppWidgetOptions(appWidgetId) }.getOrNull()
+        val width = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+        val height = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+        return radarWidgetSizing(width, height)
     }
 
     /**
@@ -144,7 +318,8 @@ object RadarWidgetUpdater {
     private fun renderStaleOrUnavailable(
         context: Context,
         manager: AppWidgetManager,
-        ids: IntArray
+        ids: IntArray,
+        sizing: RadarWidgetSizing = defaultRadarWidgetSizing()
     ): Outcome {
         val cached = RadarWidgetCache.load(context)
         return when (radarWidgetFailedBakeOutcome(cached != null)) {
@@ -153,7 +328,10 @@ object RadarWidgetUpdater {
                 ids.forEach { id ->
                     manager.updateAppWidget(
                         id,
-                        WidgetRemoteViews.buildRadar(context, cached.bitmap, staleLabel, showEmptyPrompt = false)
+                        WidgetRemoteViews.buildRadar(
+                            context, cached.bitmap, staleLabel,
+                            showEmptyPrompt = false, sizing = sizing
+                        )
                     )
                 }
                 Outcome.STALE_SHOWN
@@ -165,7 +343,10 @@ object RadarWidgetUpdater {
                 ids.forEach { id ->
                     manager.updateAppWidget(
                         id,
-                        WidgetRemoteViews.buildRadar(context, null, label, showEmptyPrompt = false)
+                        WidgetRemoteViews.buildRadar(
+                            context, null, label,
+                            showEmptyPrompt = false, sizing = sizing
+                        )
                     )
                 }
                 Outcome.UNAVAILABLE

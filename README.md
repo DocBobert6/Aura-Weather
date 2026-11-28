@@ -6,6 +6,11 @@ The look is the classic late-90s / early-2000s Weather Channel local forecast �
 
 ## Status
 
+0.4.2 — tag `v0.4.2` (`versionName "0.4.2"` / `versionCode 18` in
+`app/build.gradle.kts`), arm64-only APK. Widget fix batch: the main
+widget fills its height, the ticker never repeats the body, widgets
+resize properly, and the radar widget has a lighter CRT and a solid
+label bar.
 0.4.1 — tag `v0.4.1` (`versionName "0.4.1"` / `versionCode 17` in
 `app/build.gradle.kts`), arm64-only APK. Radar city labels restored
 and radar max zoom raised to 12.

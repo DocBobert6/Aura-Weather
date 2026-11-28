@@ -34,14 +34,27 @@
 
     </LinearLayout>
 
-    <!-- Live content; hidden when there is no cached state. -->
+    <!-- Live content; hidden when there is no cached state. The
+         weight-1 spacers between the rows share the free vertical
+         space, spreading the rows evenly from the logo to the ticker
+         (0.4.2 audit #3: the old gravity=center clustered them in
+         the middle and left a dead navy band below UPDATED). -->
     <LinearLayout
         android:id="@+id/widget_main_content"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:gravity="center"
+        android:gravity="center_horizontal"
         android:orientation="vertical">
+
+        <!-- Spacer: takes an equal share of the free vertical space
+             so the rows spread evenly down the widget (0.4.2 audit #3
+             dead band); collapses to 0 when the widget is too short
+             for spare space. -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -62,26 +75,71 @@
 
         </LinearLayout>
 
+        <!-- Spacer: takes an equal share of the free vertical space
+             so the rows spread evenly down the widget (0.4.2 audit #3
+             dead band); collapses to 0 when the widget is too short
+             for spare space. -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
         <ImageView
             android:id="@+id/widget_main_place"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp" />
 
+        <!-- Spacer: takes an equal share of the free vertical space
+             so the rows spread evenly down the widget (0.4.2 audit #3
+             dead band); collapses to 0 when the widget is too short
+             for spare space. -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
         <ImageView
             android:id="@+id/widget_main_condition"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
+
+        <!-- Spacer: takes an equal share of the free vertical space
+             so the rows spread evenly down the widget (0.4.2 audit #3
+             dead band); collapses to 0 when the widget is too short
+             for spare space. -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <ImageView
             android:id="@+id/widget_main_highlow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
 
+        <!-- Spacer: takes an equal share of the free vertical space
+             so the rows spread evenly down the widget (0.4.2 audit #3
+             dead band); collapses to 0 when the widget is too short
+             for spare space. -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
         <ImageView
             android:id="@+id/widget_main_updated"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
+
+        <!-- Spacer: takes an equal share of the free vertical space
+             so the rows spread evenly down the widget (0.4.2 audit #3
+             dead band); collapses to 0 when the widget is too short
+             for spare space. -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
     </LinearLayout>
 

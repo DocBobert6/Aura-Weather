@@ -1,3 +1,43 @@
+# Aura Weather 0.4.2
+
+The home-screen widgets fill their space, stop repeating themselves,
+resize properly, and the radar widget is easier on the eyes.
+
+## Main widget
+
+- The main widget's content now spreads evenly from the logo to the
+  ticker — no more big empty navy band between the updated line and
+  the ticker bar. Nothing new was added; the same rows just use the
+  space.
+- The ticker no longer repeats what the body already shows. The body
+  carries the high/low and the condition, so the ticker now rotates
+  only between the updated line and the next hour's forecast.
+
+## Resizing
+
+- Widgets now re-render when you resize them. Dragging one bigger
+  grows the icons and text; dragging it smaller shrinks everything
+  to fit, so icons and text are never cut off at the edges. The
+  strip still shows fewer hours when it is narrow, and the radar
+  widget re-bakes its picture at the new size instead of cropping
+  the old one.
+
+## Radar widget
+
+- The baked CRT is lighter: the scanlines are half as strong and
+  the grille is gone, so the picture no longer reads as black
+  striping on the dark basemap. The in-app radar filter is
+  untouched.
+- The label bar is solid navy now — the radar picture no longer
+  bleeds through it.
+
+## Notes
+
+- This is an arm64-only APK (`arm64-v8a`); there is no universal build.
+- The signed release APK installs straight over 0.4.1 (same signing key) — no uninstall, no data wipe. It will not install over a debug build (different signing key); uninstall the debug build first, which wipes app data.
+
+---
+
 # Aura Weather 0.4.1
 
 The radar names places again, and you can zoom in closer.
