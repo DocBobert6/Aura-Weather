@@ -256,36 +256,90 @@ class WidgetStateTest {
         assertEquals(0, hourlyStripPoints(emptyList(), "America/New_York", 6).size)
     }
 
-    // Item 3: ticker fact — one fact per update, picked from the fetch
-    // hour. Without strip hours there are 3 facts [high/low, updated,
-    // condition]; the 17:00 UTC fetch hour lands on index 2
-    // (condition), 18:00 on index 0 (high/low), 20:00 back on 2.
+    // 0.4.2 (audit #3): the ticker never repeats a body fact.
+    // Without strip hours the rotation is just [updated] — every
+    // fetch hour shows the updated line, never high/low or the
+    // condition.
     @Test
-    fun testTickerFact_threeFacts_rotateByFetchHour() {
+    fun testTickerFact_noHourly_onlyUpdated() {
         val at1700 = state(fetchedAt = Instant.parse("2026-11-09T17:00:00Z"))
         val at1800 = state(fetchedAt = Instant.parse("2026-11-09T18:00:00Z"))
         val at2000 = state(fetchedAt = Instant.parse("2026-11-09T20:00:00Z"))
-        assertEquals("CLEAR", at1700.tickerFact())
-        assertEquals("H 63° / L 42°", at1800.tickerFact())
-        assertEquals("CLEAR", at2000.tickerFact())
+        assertEquals("UPDATED 12:00 PM", at1700.tickerFact())
+        assertEquals("UPDATED 1:00 PM", at1800.tickerFact())
+        assertEquals("UPDATED 3:00 PM", at2000.tickerFact())
     }
 
-    // Item 3: with strip hours there are 4 facts (next-hour added
-    // last). 17:00 UTC lands on index 1 (updated — noon EST),
-    // 19:00 on index 3 (next hour: 8 AM, 11 C = 52 F).
+    // 0.4.2 (audit #3): with strip hours the rotation is [updated,
+    // next-hour] — 17:00 UTC lands on index 1 (next hour: 8 AM,
+    // 11 C = 52 F), 18:00 on index 0 (updated — 1 PM EST).
     @Test
-    fun testTickerFact_fourFacts_nextHourLast() {
+    fun testTickerFact_twoFacts_nextHourLast() {
         val hours = hourlyStripPoints(hourlyPoints(), "America/New_York", 6)
         val at1700 = state(
             fetchedAt = Instant.parse("2026-11-09T17:00:00Z"),
             hourly = hours
         )
-        val at1900 = state(
-            fetchedAt = Instant.parse("2026-11-09T19:00:00Z"),
+        val at1800 = state(
+            fetchedAt = Instant.parse("2026-11-09T18:00:00Z"),
             hourly = hours
         )
-        assertEquals("UPDATED 12:00 PM", at1700.tickerFact())
-        assertEquals("NEXT 8 AM 52°", at1900.tickerFact())
+        assertEquals("NEXT 8 AM 52°", at1700.tickerFact())
+        assertEquals("UPDATED 1:00 PM", at1800.tickerFact())
+    }
+
+    // 0.4.2 (audit #3): for every fetch hour, the ticker is never a
+    // body fact — neither high/low nor the condition — with or
+    // without strip hours. The reported case: an 11:27 AM fetch
+    // landed on high/low, so the ticker read "H 51° / L 38°"
+    // directly under the identical body line.
+    @Test
+    fun testTickerFact_neverRepeatsBodyFact_anyHour() {
+        val hours = hourlyStripPoints(hourlyPoints(), "America/New_York", 6)
+        val base = Instant.parse("2026-11-09T00:00:00Z")
+        for (h in 0 until 24) {
+            val fetchedAt = base.plusSeconds(h * 3600L)
+            val plain = state(fetchedAt = fetchedAt)
+            val withHours = state(fetchedAt = fetchedAt, hourly = hours)
+            val display = plain.toDisplay()
+            for (fact in listOf(plain.tickerFact(), withHours.tickerFact())) {
+                assertEquals(false, fact == display.highLowText)
+                assertEquals(false, fact == display.conditionText)
+            }
+        }
+    }
+
+    // 0.4.2 (audit #3): with strip hours the rotation still advances
+    // with the fetch hour — consecutive hours show different facts —
+    // and both facts appear across the hours.
+    @Test
+    fun testTickerFact_rotationAdvancesAndCoversBothFacts() {
+        val hours = hourlyStripPoints(hourlyPoints(), "America/New_York", 6)
+        val base = Instant.parse("2026-11-09T00:00:00Z")
+        val facts = (0 until 24).map { h ->
+            state(fetchedAt = base.plusSeconds(h * 3600L), hourly = hours).tickerFact()
+        }
+        for (h in 0 until 23) {
+            assertEquals(false, facts[h] == facts[h + 1])
+        }
+        // Both rotation facts appear across the hours: the next-hour
+        // fact verbatim, and updated lines (whose time varies by hour).
+        assertEquals(true, facts.contains("NEXT 8 AM 52°"))
+        assertEquals(true, facts.any { it.startsWith("UPDATED ") })
+    }
+
+    // 0.4.2 (audit #3): the reported case itself — the 11:27 AM EST
+    // fetch (16:27 UTC) that landed on high/low under the old
+    // 4-fact rotation. Under the new rotation it shows the updated
+    // line instead.
+    @Test
+    fun testTickerFact_reportedCase_1127amFetch() {
+        val hours = hourlyStripPoints(hourlyPoints(), "America/New_York", 6)
+        val at1127 = state(
+            fetchedAt = Instant.parse("2026-11-28T16:27:00Z"),
+            hourly = hours
+        )
+        assertEquals("UPDATED 11:27 AM", at1127.tickerFact())
     }
 
     // Item 3: strip hour count by placement width.
