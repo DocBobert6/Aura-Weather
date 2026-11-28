@@ -95,7 +95,11 @@ import kotlinx.coroutines.coroutineScope
  *
  * The result is an RGB_565 bitmap: 830x290x2 = 481,400 B
  * ([radarWidgetBitmapByteCount]), well inside the serialized
- * RemoteViews image limit.
+ * RemoteViews image limit. [bake] takes an optional size
+ * ([radarBakeSizePx], 0.4.2 resize work): a resized radar widget
+ * re-bakes at its new size instead of center-cropping the
+ * default bake — the default is today's 830x290, so existing
+ * callers bake exactly what they baked before.
  */
 sealed class RadarWidgetBakeResult {
     /** Baked bitmap, its label line, and the frame's valid time (epoch ms). */
@@ -128,18 +132,26 @@ object RadarWidgetCompositor {
      * Bake one widget image for [place] at [now]. [fetcher] is
      * caller-owned (the updater creates one per bake and closes it);
      * [generationId] tags the fetcher's single-flight map.
+     * [widthPx] / [heightPx] are the bake size (default today's
+     * 830x290); the tile grid, the MRMS export size and the CRT
+     * extents all follow them, so a resized placement gets a
+     * bake of its own shape instead of a cropped default.
      */
     suspend fun bake(
         place: Place,
         now: Instant,
         fetcher: CoalescingFetcher,
-        generationId: Long
+        generationId: Long,
+        widthPx: Int = RADAR_WIDGET_WIDTH_PX,
+        heightPx: Int = RADAR_WIDGET_HEIGHT_PX
     ): RadarWidgetBakeResult {
         val step = radarWidgetStepIndex(now)
-        val grid = radarWidgetTileGrid(place.point.lat, place.point.lon)
+        val grid = radarWidgetTileGrid(
+            place.point.lat, place.point.lon, widthPx, heightPx
+        )
         val base = Bitmap.createBitmap(
-            RADAR_WIDGET_WIDTH_PX,
-            RADAR_WIDGET_HEIGHT_PX,
+            widthPx,
+            heightPx,
             Bitmap.Config.RGB_565
         )
         val canvas = Canvas(base)
@@ -161,7 +173,10 @@ object RadarWidgetCompositor {
         // whose HRRR lead has not published falls back to the live
         // MRMS frame instead of failing the bake (Item 4).
         val drawn: OverlayResult = when (step) {
-            0 -> drawLiveOverlay(canvas, fetcher, generationId, grid, now)
+            0 -> drawLiveOverlay(
+                canvas, fetcher, generationId, grid, now,
+                widthPx = widthPx, heightPx = heightPx
+            )
             else -> {
                 when (val overlay = fetchHrrrOverlay(fetcher, generationId, grid, now, step)) {
                     is HrrrOverlay.Ready -> {
@@ -190,7 +205,9 @@ object RadarWidgetCompositor {
                             generationId,
                             grid,
                             now,
-                            displayStep = radarWidgetOverlayStep(step, hrrrFailed = true)
+                            displayStep = radarWidgetOverlayStep(step, hrrrFailed = true),
+                            widthPx = widthPx,
+                            heightPx = heightPx
                         )
                     }
                 }
@@ -233,7 +250,7 @@ object RadarWidgetCompositor {
             blip.centerXPx.toFloat(), blip.centerYPx.toFloat(),
             blip.ringRadiusPx, ringPaint
         )
-        bakeCrt(canvas)
+        bakeCrt(canvas, widthPx, heightPx)
         return RadarWidgetBakeResult.Success(
             bitmap = base,
             label = radarWidgetLabel(displayStep, Instant.ofEpochMilli(frameTimeMs), place.zoneId, stale = stale),
@@ -268,9 +285,12 @@ object RadarWidgetCompositor {
         generationId: Long,
         grid: RadarWidgetTileGrid,
         now: Instant,
-        displayStep: Int = radarWidgetOverlayStep(0, hrrrFailed = false)
+        displayStep: Int = radarWidgetOverlayStep(0, hrrrFailed = false),
+        widthPx: Int = RADAR_WIDGET_WIDTH_PX,
+        heightPx: Int = RADAR_WIDGET_HEIGHT_PX
     ): OverlayResult {
-        return when (val overlay = fetchMrmsOverlay(fetcher, generationId, grid, now)) {
+        val overlay = fetchMrmsOverlay(fetcher, generationId, grid, now, widthPx, heightPx)
+        return when (overlay) {
             is MrmsOverlay.Ready -> {
                 canvas.drawBitmap(overlay.bitmap, 0f, 0f, null)
                 overlay.bitmap.recycle()
@@ -326,7 +346,9 @@ object RadarWidgetCompositor {
         fetcher: CoalescingFetcher,
         generationId: Long,
         grid: RadarWidgetTileGrid,
-        now: Instant
+        now: Instant,
+        widthPx: Int = RADAR_WIDGET_WIDTH_PX,
+        heightPx: Int = RADAR_WIDGET_HEIGHT_PX
     ): MrmsOverlay {
         val serviceInfo = fetcher.fetchText(MRMS_SERVICE_INFO_URL, generationId)
         val newestMs = radarWidgetNewestMrmsTimeMs(serviceInfo)
@@ -341,8 +363,8 @@ object RadarWidgetCompositor {
             val url = mrmsExportImageUrl(
                 bbox,
                 frameTimeMs,
-                RADAR_WIDGET_WIDTH_PX,
-                RADAR_WIDGET_HEIGHT_PX
+                widthPx,
+                heightPx
             )
             val result = fetcher.fetch(url, generationId)
             val bytes = (result as? FetchResult.Success)?.bytes
@@ -373,8 +395,8 @@ object RadarWidgetCompositor {
             // stretched over the whole bitmap.
             val stretched = Bitmap.createScaledBitmap(
                 decoded,
-                RADAR_WIDGET_WIDTH_PX,
-                RADAR_WIDGET_HEIGHT_PX,
+                widthPx,
+                heightPx,
                 true
             )
             decoded.recycle()
@@ -463,10 +485,19 @@ object RadarWidgetCompositor {
      * basemap. Tint and vignette keep the in-app [CrtFilter]
      * numbers. The density is the widget bitmap's assumed ~2.6,
      * so a 3dp pitch is ~7.8 px here.
+     *
+     * [widthPx] / [heightPx] are the canvas extents (default
+     * today's 830x290, 0.4.2 resize work): only the extents are
+     * parameterised, so a resized bake gets its CRT over its own
+     * pixels. The numbers and order above are unchanged.
      */
-    fun bakeCrt(canvas: Canvas) {
-        val width = RADAR_WIDGET_WIDTH_PX.toFloat()
-        val height = RADAR_WIDGET_HEIGHT_PX.toFloat()
+    fun bakeCrt(
+        canvas: Canvas,
+        widthPx: Int = RADAR_WIDGET_WIDTH_PX,
+        heightPx: Int = RADAR_WIDGET_HEIGHT_PX
+    ) {
+        val width = widthPx.toFloat()
+        val height = heightPx.toFloat()
         val density = RADAR_WIDGET_DENSITY
 
         // Warm phosphor glass over the whole image.

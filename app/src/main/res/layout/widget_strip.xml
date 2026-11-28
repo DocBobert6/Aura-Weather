@@ -6,7 +6,10 @@
      on the Pixel launcher (all widgets rendered system sans, proved
      2026-11-16), so every text run is an ImageView fed by
      setImageViewBitmap, with the string as its content description.
-     Sizes and colours match the old TextViews. -->
+     Sizes and colours match the old TextViews. 0.4.2 (audit #3 item
+     3): the hour icons are wrap_content — WidgetRemoteViews renders
+     them to bitmaps at the computed pixel size, so they scale with
+     the placement on every API level. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_strip_root"
     android:layout_width="match_parent"
@@ -50,8 +53,9 @@
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_icon_1"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true" />
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_temp_1"
@@ -75,8 +79,9 @@
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_icon_2"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true" />
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_temp_2"
@@ -100,8 +105,9 @@
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_icon_3"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true" />
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_temp_3"
@@ -125,8 +131,9 @@
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_icon_4"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true" />
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_temp_4"
@@ -150,8 +157,9 @@
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_icon_5"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true" />
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_temp_5"
@@ -175,8 +183,9 @@
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_icon_6"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp" />
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true" />
 
                 <ImageView
                     android:id="@+id/widget_strip_hour_temp_6"

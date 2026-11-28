@@ -1,10 +1,12 @@
 package com.example.ui.widget
 
 import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.example.MainActivity
@@ -25,6 +27,18 @@ import java.util.Locale
  * - [R.layout.widget_radar]: the static composited radar bitmap plus
  *   its label line (Item 4).
  *
+ * Size-aware (0.4.2, audit #3 item 3): every builder takes a
+ * [WidgetSizing] sizing for the placement's actual allocated size
+ * (the receivers re-render on resize via
+ * `onAppWidgetOptionsChanged`, and the updaters size per widget id).
+ * Icons and bitmap-text sizes scale with the sizing; text runs are
+ * ellipsised to the allocated width / column width, so a resized
+ * widget never clips a run at its bounds. The main icon's layout
+ * size moves via `setViewLayoutWidth/Height` (API 31+, guarded —
+ * below that the icon stays 44dp); the strip icons are rendered
+ * to bitmaps at the computed pixel size, which works on all API
+ * levels (minSdk 24).
+ *
  * Text is BITMAP-rendered Star4000 (see [WidgetTextBitmapRenderer]):
  * the @font/ XML route failed on Robert's Pixel launcher — all three
  * widgets rendered system sans despite
@@ -42,17 +56,11 @@ import java.util.Locale
  */
 object WidgetRemoteViews {
 
-    /** Max run width for the main widget's short text lines, in dp. */
-    private const val MAX_WIDTH_MAIN_TEXT_DP = 180f
-
-    /** Max run width for the main widget's big temp, in dp. */
-    private const val MAX_WIDTH_MAIN_TEMP_DP = 160f
-
-    /** Max run width for the ticker strip and the empty prompts, in dp. */
-    private const val MAX_WIDTH_WIDE_DP = 320f
-
-    /** Max run width for one strip hour column's label/temp, in dp. */
-    private const val MAX_WIDTH_STRIP_COLUMN_DP = 56f
+    // No fixed max-width caps here any more: every text run is
+    // ellipsised to the sizing's allocated-width / column-width
+    // cap (WidgetSizing), so a resized widget never clips a run.
+    // The old fixed caps (180/160/320/56dp) are the DEFAULT
+    // bucket's values in WidgetSizing (default*WidgetSizing()).
 
     /** Drawable for one condition icon (the white vector icons). */
     internal fun conditionIconRes(icon: WidgetConditionIcon): Int = when (icon) {
@@ -65,6 +73,32 @@ object WidgetRemoteViews {
         WidgetConditionIcon.Rain -> R.drawable.ic_widget_rain
         WidgetConditionIcon.Snow -> R.drawable.ic_widget_snow
         WidgetConditionIcon.Storm -> R.drawable.ic_widget_storm
+    }
+
+    /**
+     * Render one condition icon drawable to a bitmap of [sizePx] x
+     * [sizePx], tinted [tintColor]. The strip's icon views are
+     * wrap_content, so the bitmap's pixel size IS the displayed
+     * size — this is what lets the strip icons scale on every API
+     * level (minSdk 24), where setViewLayoutWidth needs API 31+.
+     * Never throws: null falls back to the old resource path.
+     */
+    private fun renderIconBitmap(
+        context: Context,
+        resId: Int,
+        tintColor: Int,
+        sizePx: Int
+    ): Bitmap? {
+        return runCatching {
+            val drawable = context.getDrawable(resId)?.mutate() ?: return null
+            drawable.setTint(tintColor)
+            drawable.setBounds(0, 0, sizePx, sizePx)
+            val bitmap = Bitmap.createBitmap(
+                sizePx, sizePx, Bitmap.Config.ARGB_8888
+            )
+            drawable.draw(Canvas(bitmap))
+            bitmap
+        }.getOrNull()
     }
 
     /** Tint for one condition icon: yellow sun, white for everything else. */
@@ -140,7 +174,8 @@ object WidgetRemoteViews {
         context: Context,
         bitmap: Bitmap?,
         label: String,
-        showEmptyPrompt: Boolean
+        showEmptyPrompt: Boolean,
+        sizing: RadarWidgetSizing = defaultRadarWidgetSizing()
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_radar)
         views.setOnClickPendingIntent(R.id.widget_radar_root, openRadarPendingIntent(context))
@@ -151,8 +186,8 @@ object WidgetRemoteViews {
             setBitmapText(
                 views, context, R.id.widget_radar_empty,
                 "OPEN AURA WEATHER TO ADD A PLACE",
-                WidgetTextFace.Small, 11f, R.color.retro_text_primary,
-                MAX_WIDTH_WIDE_DP
+                WidgetTextFace.Small, sizing.labelSp, R.color.retro_text_primary,
+                sizing.maxLabelWidthDp
             )
             return views
         }
@@ -160,8 +195,8 @@ object WidgetRemoteViews {
         views.setViewVisibility(R.id.widget_radar_label_bar, View.VISIBLE)
         setBitmapText(
             views, context, R.id.widget_radar_label,
-            label, WidgetTextFace.Small, 11f, R.color.retro_text_primary,
-            MAX_WIDTH_WIDE_DP
+            label, WidgetTextFace.Small, sizing.labelSp, R.color.retro_text_primary,
+            sizing.maxLabelWidthDp
         )
         if (bitmap != null) {
             views.setViewVisibility(R.id.widget_radar_image, View.VISIBLE)
@@ -172,14 +207,23 @@ object WidgetRemoteViews {
         return views
     }
 
-    /** The main widget. A null [state] renders the empty prompt. */
-    fun buildMain(context: Context, state: WidgetState?): RemoteViews {
+    /**
+     * The main widget. A null [state] renders the empty prompt.
+     * [sizing] is the placement's sizing (the updater computes it
+     * per widget id from the options); the default is today's
+     * rendering exactly.
+     */
+    fun buildMain(
+        context: Context,
+        state: WidgetState?,
+        sizing: MainWidgetSizing = defaultMainWidgetSizing()
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_main)
         views.setOnClickPendingIntent(R.id.widget_main_root, openAppPendingIntent(context))
         setBitmapText(
             views, context, R.id.widget_main_logo,
-            "AURA WEATHER", WidgetTextFace.Small, 12f, R.color.retro_yellow,
-            MAX_WIDTH_WIDE_DP
+            "AURA WEATHER", WidgetTextFace.Small, sizing.logoSp, R.color.retro_yellow,
+            sizing.maxWideWidthDp
         )
         if (state == null) {
             views.setViewVisibility(R.id.widget_main_content, View.GONE)
@@ -188,8 +232,8 @@ object WidgetRemoteViews {
             setBitmapText(
                 views, context, R.id.widget_main_empty_text,
                 "OPEN AURA WEATHER TO LOAD",
-                WidgetTextFace.Small, 12f, R.color.retro_text_primary,
-                MAX_WIDTH_WIDE_DP
+                WidgetTextFace.Small, sizing.logoSp, R.color.retro_text_primary,
+                sizing.maxWideWidthDp
             )
             return views
         }
@@ -203,47 +247,66 @@ object WidgetRemoteViews {
             context.getColor(conditionIconTintRes(icon))
         )
         views.setContentDescription(R.id.widget_main_icon, display.conditionText)
+        // Size-aware icon (0.4.2): the main layout is owned by the
+        // dead-band work, so the icon moves via setViewLayoutWidth /
+        // Height — API 31+, guarded; below API 31 the icon stays
+        // 44dp and only the bitmap text scales.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            views.setViewLayoutWidth(
+                R.id.widget_main_icon, sizing.iconDp, TypedValue.COMPLEX_UNIT_DIP
+            )
+            views.setViewLayoutHeight(
+                R.id.widget_main_icon, sizing.iconDp, TypedValue.COMPLEX_UNIT_DIP
+            )
+        }
         setBitmapText(
             views, context, R.id.widget_main_temp,
-            display.tempText, WidgetTextFace.Large, 34f, R.color.retro_yellow,
-            MAX_WIDTH_MAIN_TEMP_DP
+            display.tempText, WidgetTextFace.Large, sizing.tempSp, R.color.retro_yellow,
+            sizing.maxTextWidthDp
         )
         setBitmapText(
             views, context, R.id.widget_main_place,
             state.placeName.uppercase(Locale.US),
-            WidgetTextFace.Small, 13f, R.color.retro_text_primary,
-            MAX_WIDTH_MAIN_TEXT_DP
+            WidgetTextFace.Small, sizing.placeSp, R.color.retro_text_primary,
+            sizing.maxTextWidthDp
         )
         setBitmapText(
             views, context, R.id.widget_main_condition,
-            display.conditionText, WidgetTextFace.Small, 12f,
-            R.color.retro_text_primary, MAX_WIDTH_MAIN_TEXT_DP
+            display.conditionText, WidgetTextFace.Small, sizing.conditionSp,
+            R.color.retro_text_primary, sizing.maxTextWidthDp
         )
         setBitmapText(
             views, context, R.id.widget_main_highlow,
-            display.highLowText, WidgetTextFace.Small, 12f,
-            R.color.retro_text_primary, MAX_WIDTH_MAIN_TEXT_DP
+            display.highLowText, WidgetTextFace.Small, sizing.highLowSp,
+            R.color.retro_text_primary, sizing.maxTextWidthDp
         )
         setBitmapText(
             views, context, R.id.widget_main_updated,
-            display.updatedText, WidgetTextFace.Small, 10f,
-            R.color.retro_text_primary, MAX_WIDTH_MAIN_TEXT_DP
+            display.updatedText, WidgetTextFace.Small, sizing.updatedSp,
+            R.color.retro_text_primary, sizing.maxTextWidthDp
         )
         // Ticker strip: one fact per update, swapped on refresh.
         setBitmapText(
             views, context, R.id.widget_main_ticker_text,
-            state.tickerFact(), WidgetTextFace.Small, 11f,
-            R.color.retro_text_primary, MAX_WIDTH_WIDE_DP
+            state.tickerFact(), WidgetTextFace.Small, sizing.tickerSp,
+            R.color.retro_text_primary, sizing.maxWideWidthDp
         )
         return views
     }
 
     /**
      * The hourly strip. A null [state] or an empty hour list renders
-     * the empty prompt; otherwise the first [stripHourCount] hours for
-     * this placement's width are shown and the rest hidden.
+     * the empty prompt; otherwise the first [sizing.hourCount] hours
+     * for this placement's width are shown and the rest hidden
+     * ([stripHourCount], unchanged). [sizing] is the placement's
+     * sizing (the updater computes it per widget id from the
+     * options); the default is today's rendering exactly.
      */
-    fun buildStrip(context: Context, state: WidgetState?, appWidgetId: Int): RemoteViews {
+    fun buildStrip(
+        context: Context,
+        state: WidgetState?,
+        sizing: StripWidgetSizing = defaultStripWidgetSizing()
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_strip)
         views.setOnClickPendingIntent(R.id.widget_strip_root, openAppPendingIntent(context))
         if (state == null || state.hourly.isEmpty()) {
@@ -252,21 +315,17 @@ object WidgetRemoteViews {
             setBitmapText(
                 views, context, R.id.widget_strip_empty_text,
                 "OPEN AURA WEATHER TO LOAD",
-                WidgetTextFace.Small, 12f, R.color.retro_text_primary,
-                MAX_WIDTH_WIDE_DP
+                WidgetTextFace.Small, sizing.placeSp, R.color.retro_text_primary,
+                sizing.maxWideWidthDp
             )
             return views
         }
-        val minWidth = AppWidgetManager.getInstance(context)
-            .getAppWidgetOptions(appWidgetId)
-            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
-        val count = stripHourCount(minWidth)
-        val hours = state.hourly.take(count)
+        val hours = state.hourly.take(sizing.hourCount)
         setBitmapText(
             views, context, R.id.widget_strip_place,
             state.placeName.uppercase(Locale.US),
-            WidgetTextFace.Small, 12f, R.color.retro_text_primary,
-            MAX_WIDTH_WIDE_DP
+            WidgetTextFace.Small, sizing.placeSp, R.color.retro_text_primary,
+            sizing.maxWideWidthDp
         )
         hourColumns.forEachIndexed { index, column ->
             if (index < hours.size) {
@@ -275,22 +334,40 @@ object WidgetRemoteViews {
                 views.setViewVisibility(column.root, View.VISIBLE)
                 setBitmapText(
                     views, context, column.label,
-                    point.hourLabel, WidgetTextFace.Small, 11f,
-                    R.color.retro_text_primary, MAX_WIDTH_STRIP_COLUMN_DP
+                    point.hourLabel, WidgetTextFace.Small, sizing.labelSp,
+                    R.color.retro_text_primary, sizing.maxColumnWidthDp
                 )
-                views.setImageViewResource(column.icon, conditionIconRes(icon))
-                views.setInt(
-                    column.icon,
-                    "setColorFilter",
-                    context.getColor(conditionIconTintRes(icon))
+                // Size-aware icon (0.4.2): rendered to a bitmap at
+                // the computed pixel size — the icon views are
+                // wrap_content, so the bitmap size IS the displayed
+                // size on every API level. A render failure falls
+                // back to the old resource path (fixed 28dp icon).
+                val iconPx = widgetDpToPx(
+                    sizing.iconDp, context.resources.displayMetrics.density
                 )
+                val iconBitmap = renderIconBitmap(
+                    context,
+                    conditionIconRes(icon),
+                    context.getColor(conditionIconTintRes(icon)),
+                    iconPx
+                )
+                if (iconBitmap != null) {
+                    views.setImageViewBitmap(column.icon, iconBitmap)
+                } else {
+                    views.setImageViewResource(column.icon, conditionIconRes(icon))
+                    views.setInt(
+                        column.icon,
+                        "setColorFilter",
+                        context.getColor(conditionIconTintRes(icon))
+                    )
+                }
                 views.setContentDescription(column.icon, point.condition.displayName)
                 setBitmapText(
                     views, context, column.temp,
                     com.example.core.UnitFormatter(state.useMetric)
                         .formatTemperature(point.tempC),
-                    WidgetTextFace.Large, 15f, R.color.retro_yellow,
-                    MAX_WIDTH_STRIP_COLUMN_DP
+                    WidgetTextFace.Large, sizing.tempSp, R.color.retro_yellow,
+                    sizing.maxColumnWidthDp
                 )
             } else {
                 views.setViewVisibility(column.root, View.GONE)
