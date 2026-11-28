@@ -318,10 +318,11 @@ object WeatherMappers {
      * added or changed in `getWeatherIcon`, change this one too (and
      * vice versa); HourlyCellDiagnosticTest pins every branch.
      * The widget strip maps the same pair through `conditionToWidgetIcon`
-     * (WidgetState.kt), which differs in two places: Windy reads Cloudy
-     * there (Air here), and ClearDay at night reads Sunny there
-     * (DarkMode here). The log names the in-app icon: the reported
-     * 2 AM / 3 AM plain-cloud cells are in the app's 48h strip.
+     * (WidgetState.kt), which agrees everywhere since audit #4 item D:
+     * Windy reads Air, ClearDay at night reads DarkMode, and Unknown
+     * at night reads NightsStay — the same artwork as here. The log
+     * names the in-app icon: the reported 2 AM / 3 AM plain-cloud cells
+     * are in the app's 48h strip.
      */
     fun hourlyCellIconName(condition: WeatherCondition, isDaytime: Boolean = true): String =
         when (condition) {

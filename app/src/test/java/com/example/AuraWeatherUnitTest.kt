@@ -687,8 +687,10 @@ class AuraWeatherUnitTest {
             WidgetConditionIcon.Sunny,
             conditionToWidgetIcon(WeatherCondition.Unknown, true)
         )
+        // Unknown at night is NightsStay (moon + star), distinct from
+        // the plain DarkMode moon for clear (audit #4 item D).
         assertEquals(
-            WidgetConditionIcon.Moon,
+            WidgetConditionIcon.NightsStay,
             conditionToWidgetIcon(WeatherCondition.Unknown, false)
         )
     }

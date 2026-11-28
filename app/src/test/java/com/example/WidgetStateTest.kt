@@ -85,6 +85,12 @@ class WidgetStateTest {
             WidgetConditionIcon.Sunny,
             conditionToWidgetIcon(WeatherCondition.ClearDay, true)
         )
+        // ClearDay at night is the DarkMode moon, never a sun at
+        // night (audit #4 item D: the app splits on isDaytime here).
+        assertEquals(
+            WidgetConditionIcon.Moon,
+            conditionToWidgetIcon(WeatherCondition.ClearDay, false)
+        )
         assertEquals(
             WidgetConditionIcon.Moon,
             conditionToWidgetIcon(WeatherCondition.ClearNight, false)
@@ -102,6 +108,18 @@ class WidgetStateTest {
         assertEquals(
             WidgetConditionIcon.PartlyCloudyNight,
             conditionToWidgetIcon(WeatherCondition.PartlyCloudyNight, false)
+        )
+        // Partly cloudy is day/night-driven, not variant-driven (audit
+        // #4 item D): a day variant at night still shows moon+cloud,
+        // and a night variant by day still shows sun+cloud — the app's
+        // getWeatherIcon splits on isDaytime, and the widget agrees.
+        assertEquals(
+            WidgetConditionIcon.PartlyCloudyNight,
+            conditionToWidgetIcon(WeatherCondition.PartlyCloudyDay, false)
+        )
+        assertEquals(
+            WidgetConditionIcon.PartlyCloudy,
+            conditionToWidgetIcon(WeatherCondition.PartlyCloudyNight, true)
         )
     }
 
@@ -122,9 +140,11 @@ class WidgetStateTest {
             conditionToWidgetIcon(WeatherCondition.Haze, true)
         )
         assertEquals(
-            WidgetConditionIcon.Cloudy,
+            WidgetConditionIcon.Windy,
             conditionToWidgetIcon(WeatherCondition.Windy, true)
         )
+        // Windy has its own artwork now (Air, ic_widget_windy) — the
+        // app shows three wavy lines, never a cloud (audit #4 item D).
     }
 
     @Test
@@ -165,8 +185,10 @@ class WidgetStateTest {
             WidgetConditionIcon.Sunny,
             conditionToWidgetIcon(WeatherCondition.Unknown, true)
         )
+        // Unknown at night is NightsStay (moon + star), distinct from
+        // the plain DarkMode moon for clear (audit #4 item D).
         assertEquals(
-            WidgetConditionIcon.Moon,
+            WidgetConditionIcon.NightsStay,
             conditionToWidgetIcon(WeatherCondition.Unknown, false)
         )
     }

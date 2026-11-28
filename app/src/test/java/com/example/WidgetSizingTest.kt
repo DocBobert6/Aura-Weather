@@ -98,10 +98,11 @@ class WidgetSizingTest {
 
     @Test
     fun `stack heights match the layout arithmetic`() {
-        // Main at scale 1: logo 20.4 + icon row 44 + lines 64.4 +
-        // ticker 21.2 + chrome 24 = 174.
-        assertFloatEquals(174.0f, mainStackHeightDp(1.0f), 0.5f)
-        assertFloatEquals(261.0f, mainStackHeightDp(1.5f), 0.5f)
+        // Main at scale 1: logo 20.4 + icon row 54.8 + lines 64.4 +
+        // ticker 21.2 + chrome 24 = 184.8 (audit #4 item D: the hero
+        // temp went 34sp -> 44sp, so the icon row is max(44, 54.8)).
+        assertFloatEquals(184.8f, mainStackHeightDp(1.0f), 0.5f)
+        assertFloatEquals(277.2f, mainStackHeightDp(1.5f), 0.5f)
         // Strip at scale 1: place 16.4 + label 15.2 + icon 28 +
         // icon/temp gap 4 + temp 20 + padding 16 = 99.6.
         assertFloatEquals(99.6f, stripStackHeightDp(1.0f), 0.5f)
@@ -117,12 +118,15 @@ class WidgetSizingTest {
     // -- DEFAULT bucket == today's rendering, exactly ----------------------
 
     @Test
-    fun `default main sizing is todays exact values`() {
+    fun `default main sizing is the aligned rendering`() {
+        // Audit #4 item D: the hero temp is 44sp now (was 34sp) to
+        // match the app's proportions; every other value is still
+        // 0.4.2's.
         val sizing = defaultMainWidgetSizing()
         assertEquals(WidgetSizeBucket.DEFAULT, sizing.bucket)
         assertFloatEquals(1.0f, sizing.scale)
         assertFloatEquals(44f, sizing.iconDp)
-        assertFloatEquals(34f, sizing.tempSp)
+        assertFloatEquals(44f, sizing.tempSp)
         assertFloatEquals(13f, sizing.placeSp)
         assertFloatEquals(12f, sizing.conditionSp)
         assertFloatEquals(12f, sizing.highLowSp)
@@ -160,7 +164,7 @@ class WidgetSizingTest {
         assertEquals(WidgetSizeBucket.DEFAULT, sizing.bucket)
         assertFloatEquals(1.0f, sizing.scale)
         assertFloatEquals(44f, sizing.iconDp)
-        assertFloatEquals(34f, sizing.tempSp)
+        assertFloatEquals(44f, sizing.tempSp)
     }
 
     @Test
@@ -227,7 +231,7 @@ class WidgetSizingTest {
         assertTrue(large.tempSp > small.tempSp)
         assertTrue(large.placeSp > small.placeSp)
         assertFloatEquals(66f, large.iconDp)
-        assertFloatEquals(51f, large.tempSp)
+        assertFloatEquals(66f, large.tempSp)
     }
 
     @Test

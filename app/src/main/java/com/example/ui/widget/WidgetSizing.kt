@@ -34,7 +34,9 @@ import kotlin.math.sqrt
  * reproduces today's rendering EXACTLY (same icon dp, same text
  * sp) at any placement whose content fits; a height-fit cap (below)
  * only engages where today's sizes would overflow, so a placement
- * that fits today renders byte-identical to today.
+ * that fits today renders byte-identical to today — except the hero
+ * temp, which audit #4 item D raised from 34sp to 44sp to match the
+ * app's proportions (see MAIN_TEMP_SP).
  *
  * Height-fit cap: the bucket is chosen by the constraining
  * dimension, but the content STACK (logo + icon row + text lines
@@ -164,9 +166,21 @@ fun radarSizeBucket(minWidthDp: Int, minHeightDp: Int): WidgetSizeBucket = when 
 /** Main widget condition icon, dp (widget_main.xml, 44dp). */
 const val MAIN_ICON_DP: Float = 44f
 
-/** Main widget text sizes, sp (WidgetRemoteViews, before this change). */
+/** Main widget text sizes, sp (WidgetRemoteViews, before this change).
+ * Audit #4 item D: the hero temp was 34sp while every other widget
+ * size already sat at 0.59–0.92x its app counterpart — the temp was
+ * the outlier (0.47x the app's 72sp displayLarge hero). 44sp restores
+ * the app's proportions at the widget's 44dp icon: temp/icon 44/44 =
+ * 1.0 against the app's 72sp/68dp = 1.06, and temp/place 44/13 = 3.38
+ * against the app's 72/22 = 3.27. At a LARGE placement it renders
+ * 66sp, close to the app's 72sp hero. The temp view is wrap_content
+ * and the icon row's spacers absorb the +10.8dp stack growth, so no
+ * layout change is needed; the height-fit cap still governs small
+ * placements. All other sizes are unchanged: the strip already
+ * matches the app (label 11sp = labelSmall 11sp, temp 15sp vs
+ * titleMedium 16sp, icon 28dp vs 32dp). */
 const val MAIN_LOGO_SP: Float = 12f
-const val MAIN_TEMP_SP: Float = 34f
+const val MAIN_TEMP_SP: Float = 44f
 const val MAIN_PLACE_SP: Float = 13f
 const val MAIN_CONDITION_SP: Float = 12f
 const val MAIN_HIGHLOW_SP: Float = 12f
@@ -211,7 +225,7 @@ fun widgetDpToPx(dp: Float, density: Float): Int =
  * logo box + icon/temp row + place + condition + high/low +
  * updated + ticker + root padding (8dp each side) + the place
  * (2dp) and ticker (6dp) top margins. At scale 1.0 this is
- * ~174dp — taller than the 110dp declared minimum, which is why
+ * ~185dp — taller than the 110dp declared minimum, which is why
  * the fit cap (not the bucket) governs a literal-minimum
  * placement; real 2-row allocations are ~280dp (measured).
  */
@@ -353,7 +367,9 @@ data class MainWidgetSizing(
     val stackHeightDp: Float
 )
 
-/** Today's rendering, exactly: DEFAULT bucket, scale 1.0. */
+/** Today's rendering, exactly: DEFAULT bucket, scale 1.0. (Audit #4
+ * item D moved the hero temp 34sp -> 44sp; every other value here is
+ * still 0.4.2's.) */
 fun defaultMainWidgetSizing(): MainWidgetSizing = MainWidgetSizing(
     bucket = WidgetSizeBucket.DEFAULT,
     scale = 1.0f,

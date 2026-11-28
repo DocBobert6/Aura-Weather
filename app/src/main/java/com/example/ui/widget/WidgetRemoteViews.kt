@@ -66,6 +66,7 @@ object WidgetRemoteViews {
     internal fun conditionIconRes(icon: WidgetConditionIcon): Int = when (icon) {
         WidgetConditionIcon.Sunny -> R.drawable.ic_widget_sunny
         WidgetConditionIcon.Moon -> R.drawable.ic_widget_moon
+        WidgetConditionIcon.NightsStay -> R.drawable.ic_widget_nights_stay
         WidgetConditionIcon.PartlyCloudy -> R.drawable.ic_widget_partly
         WidgetConditionIcon.PartlyCloudyNight -> R.drawable.ic_widget_partly_night
         WidgetConditionIcon.Cloudy -> R.drawable.ic_widget_cloud
@@ -73,6 +74,7 @@ object WidgetRemoteViews {
         WidgetConditionIcon.Rain -> R.drawable.ic_widget_rain
         WidgetConditionIcon.Snow -> R.drawable.ic_widget_snow
         WidgetConditionIcon.Storm -> R.drawable.ic_widget_storm
+        WidgetConditionIcon.Windy -> R.drawable.ic_widget_windy
     }
 
     /**

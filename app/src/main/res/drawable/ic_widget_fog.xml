@@ -4,13 +4,13 @@
     android:viewportWidth="24"
     android:viewportHeight="24">
     <!-- Fog: cloud shifted up + three horizontal lines beneath (widget-audit
-         item 7c). Same three-disc cloud construction as ic_widget_cloud
-         (shifted up 3.5) and the same stroke treatment as ic_widget_rain's
-         drops. White-filled / white-stroked so RemoteViews tints it via
-         setColorFilter. Fog must never render as the plain overcast cloud.
-         WIRING OWED (WidgetState.kt / WidgetRemoteViews.kt, owned
-         elsewhere): Fog/Haze must map to this drawable instead of
-         ic_widget_cloud — see WidgetConditionIcon. -->
+         item 7c). The cloud is the three-disc construction (this file's
+         fill path), shifted up 3.5 from where the old plain-cloud
+         drawable drew it; the lines are round-capped strokes, 1.6 wide.
+         This geometry is exactly the app's FogIcon (HomeScreen.kt) —
+         the app's custom vector was built from it — so app and widget
+         agree. White-filled / white-stroked so RemoteViews tints it via
+         setColorFilter. Fog must never render as the plain overcast cloud. -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M8 6.5 A3.5 3.5 0 1 1 8 13.5 A3.5 3.5 0 1 1 8 6.5 Z M13.5 3.5 A4.5 4.5 0 1 1 13.5 12.5 A4.5 4.5 0 1 1 13.5 3.5 Z M17.5 8 A3 3 0 1 1 17.5 14 A3 3 0 1 1 17.5 8 Z M5 10.5 L19 10.5 L19 15 L5 15 Z" />
