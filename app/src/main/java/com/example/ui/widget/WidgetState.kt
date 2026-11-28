@@ -144,17 +144,27 @@ private fun WidgetState.nextHourFact(): String? {
  * is unit-testable; the widget maps each value to its drawable.
  */
 enum class WidgetConditionIcon {
-    Sunny, Moon, PartlyCloudy, PartlyCloudyNight, Cloudy, Fog, Rain, Snow, Storm
+    Sunny, Moon, NightsStay, PartlyCloudy, PartlyCloudyNight, Cloudy, Fog, Rain, Snow, Storm, Windy
 }
 
 fun conditionToWidgetIcon(condition: WeatherCondition, isDaytime: Boolean): WidgetConditionIcon =
     when (condition) {
-        WeatherCondition.ClearDay -> WidgetConditionIcon.Sunny
+        // ClearDay at night is the DarkMode moon, never a sun at night
+        // (audit #4 item D: the app's getWeatherIcon splits on
+        // isDaytime here, and the widget must agree).
+        WeatherCondition.ClearDay -> if (isDaytime) WidgetConditionIcon.Sunny else WidgetConditionIcon.Moon
         WeatherCondition.ClearNight -> WidgetConditionIcon.Moon
-        WeatherCondition.PartlyCloudyDay -> WidgetConditionIcon.PartlyCloudy
-        WeatherCondition.PartlyCloudyNight -> WidgetConditionIcon.PartlyCloudyNight
-        WeatherCondition.Cloudy,
-        WeatherCondition.Windy -> WidgetConditionIcon.Cloudy
+        // Partly cloudy is day/night-driven, not variant-driven: the
+        // two variants share the display name "Partly Cloudy", and the
+        // glyph must show sun+cloud by day and moon+cloud by night
+        // (audit #4 item D: the app's getWeatherIcon splits on
+        // isDaytime here, and the widget must agree).
+        WeatherCondition.PartlyCloudyDay,
+        WeatherCondition.PartlyCloudyNight -> if (isDaytime) WidgetConditionIcon.PartlyCloudy else WidgetConditionIcon.PartlyCloudyNight
+        WeatherCondition.Cloudy -> WidgetConditionIcon.Cloudy
+        // Windy has its own artwork now (Air, ic_widget_windy) — the
+        // app shows three wavy lines, never a cloud (audit #4 item D).
+        WeatherCondition.Windy -> WidgetConditionIcon.Windy
         WeatherCondition.Fog,
         WeatherCondition.Haze -> WidgetConditionIcon.Fog
         WeatherCondition.Drizzle,
@@ -164,6 +174,8 @@ fun conditionToWidgetIcon(condition: WeatherCondition, isDaytime: Boolean): Widg
         WeatherCondition.Snow,
         WeatherCondition.Sleet,
         WeatherCondition.FreezingRain -> WidgetConditionIcon.Snow
+        // Unknown at night is NightsStay (moon + star), distinct from
+        // the plain DarkMode moon for clear (audit #4 item D).
         WeatherCondition.Unknown ->
-            if (isDaytime) WidgetConditionIcon.Sunny else WidgetConditionIcon.Moon
+            if (isDaytime) WidgetConditionIcon.Sunny else WidgetConditionIcon.NightsStay
     }

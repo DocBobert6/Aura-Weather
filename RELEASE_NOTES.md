@@ -1,3 +1,60 @@
+# Aura Weather 0.4.3
+
+The main widget loads again, the strip keeps its proper size, and
+the widget icons and type now match the app.
+
+## Main widget loads again
+
+- The main widget showed a grey box with a "Fix" button instead of
+  the weather. The cause was the six spacer views 0.4.2 added to
+  spread the rows out: a plain view is not one of the kinds of view
+  a home-screen widget is allowed to use, so the launcher could not
+  draw the widget at all. The spacers are now image views, which
+  are allowed, and the rows still spread evenly. A build check now
+  fails if a widget layout ever uses a disallowed view again.
+
+## Strip sizing
+
+- The strip no longer grows its icons and text when it sits in a
+  tall spot on the home screen. It is a one-row widget, so it now
+  always renders at its proper one-row size — the extra height
+  shows as more hours across, not bigger glyphs.
+- The place name and the hours now render as one block in the
+  middle of the strip, so there is no empty navy band between them
+  and none below the temperatures.
+- There is real breathing room between each hour's icon and its
+  temperature now — they used to nearly touch.
+
+## Icons and type match the app
+
+- The widget icons are now the app's own artwork: the same sun,
+  moon, cloud, raindrop, snowflake and storm drawings the app uses
+  inside, instead of the widget's own simplified set. Windy and
+  unknown-at-night now show the right glyphs too, and a partly
+  cloudy hour always shows the sun or the moon for the time of day,
+  never the wrong one.
+- The main widget's temperature is bigger now — 44sp instead of
+  34sp — closer to the app's big hero temperature, so the widget
+  reads like the app. The strip's sizes are unchanged.
+
+## The 6 PM icon question
+
+- The 6 PM hour showed a moon-and-cloud icon while 8 and 9 PM
+  showed a plain cloud, all three reading "Mostly Cloudy". That
+  turned out not to be a mapping bug: the words always map to the
+  plain cloud. The app had simply loaded that hour from an older
+  forecast, when 6 PM still read partly cloudy, and the later
+  forecast changed the words without changing the picture. No
+  mapping changed; tests now pin both cases so the next one can be
+  told apart from the log alone.
+
+## Notes
+
+- This is an arm64-only APK (`arm64-v8a`); there is no universal build.
+- The signed release APK installs straight over 0.4.2 (same signing key) — no uninstall, no data wipe. It will not install over a debug build (different signing key); uninstall the debug build first, which wipes app data.
+
+---
+
 # Aura Weather 0.4.2
 
 The home-screen widgets fill their space, stop repeating themselves,

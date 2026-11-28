@@ -98,13 +98,14 @@ class WidgetSizingTest {
 
     @Test
     fun `stack heights match the layout arithmetic`() {
-        // Main at scale 1: logo 20.4 + icon row 44 + lines 64.4 +
-        // ticker 21.2 + chrome 24 = 174.
-        assertFloatEquals(174.0f, mainStackHeightDp(1.0f), 0.5f)
-        assertFloatEquals(261.0f, mainStackHeightDp(1.5f), 0.5f)
+        // Main at scale 1: logo 20.4 + icon row 54.8 + lines 64.4 +
+        // ticker 21.2 + chrome 24 = 184.8 (audit #4 item D: the hero
+        // temp went 34sp -> 44sp, so the icon row is max(44, 54.8)).
+        assertFloatEquals(184.8f, mainStackHeightDp(1.0f), 0.5f)
+        assertFloatEquals(277.2f, mainStackHeightDp(1.5f), 0.5f)
         // Strip at scale 1: place 16.4 + label 15.2 + icon 28 +
-        // temp 20 + padding 16 = 95.6.
-        assertFloatEquals(95.6f, stripStackHeightDp(1.0f), 0.5f)
+        // icon/temp gap 4 + temp 20 + padding 16 = 99.6.
+        assertFloatEquals(99.6f, stripStackHeightDp(1.0f), 0.5f)
     }
 
     @Test
@@ -117,12 +118,15 @@ class WidgetSizingTest {
     // -- DEFAULT bucket == today's rendering, exactly ----------------------
 
     @Test
-    fun `default main sizing is todays exact values`() {
+    fun `default main sizing is the aligned rendering`() {
+        // Audit #4 item D: the hero temp is 44sp now (was 34sp) to
+        // match the app's proportions; every other value is still
+        // 0.4.2's.
         val sizing = defaultMainWidgetSizing()
         assertEquals(WidgetSizeBucket.DEFAULT, sizing.bucket)
         assertFloatEquals(1.0f, sizing.scale)
         assertFloatEquals(44f, sizing.iconDp)
-        assertFloatEquals(34f, sizing.tempSp)
+        assertFloatEquals(44f, sizing.tempSp)
         assertFloatEquals(13f, sizing.placeSp)
         assertFloatEquals(12f, sizing.conditionSp)
         assertFloatEquals(12f, sizing.highLowSp)
@@ -160,7 +164,7 @@ class WidgetSizingTest {
         assertEquals(WidgetSizeBucket.DEFAULT, sizing.bucket)
         assertFloatEquals(1.0f, sizing.scale)
         assertFloatEquals(44f, sizing.iconDp)
-        assertFloatEquals(34f, sizing.tempSp)
+        assertFloatEquals(44f, sizing.tempSp)
     }
 
     @Test
@@ -227,21 +231,26 @@ class WidgetSizingTest {
         assertTrue(large.tempSp > small.tempSp)
         assertTrue(large.placeSp > small.placeSp)
         assertFloatEquals(66f, large.iconDp)
-        assertFloatEquals(51f, large.tempSp)
+        assertFloatEquals(66f, large.tempSp)
     }
 
     @Test
-    fun `a wider strip grows content and keeps the height cap`() {
+    fun `a wider strip grows columns not glyphs and keeps the height cap`() {
         val narrow = stripWidgetSizing(180, 40)
         val wide = stripWidgetSizing(320, 90)
         assertTrue(wide.iconDp > narrow.iconDp)
         assertTrue(wide.tempSp > narrow.tempSp)
-        // At Robert's real size the 1-row height caps the strip
-        // just under DEFAULT scale — width grows columns, not glyphs.
+        // 0.4.3 (audit #4 item B, corrected): at Robert's real
+        // size the 1-row height rule holds the strip at exactly
+        // DEFAULT — width grows columns, not glyphs. The 0.4.2
+        // version of this test pinned ~0.94x here; that shrink
+        // was needless, and the rule that produced it released
+        // entirely at his real 189dp-tall placement (1.5x).
         val robert = stripWidgetSizing(375, 90)
-        assertTrue(robert.scale < 1.0f)
-        assertTrue(robert.scale > 0.9f)
-        assertTrue(robert.iconDp < 28f)
+        assertFloatEquals(1.0f, robert.scale)
+        assertFloatEquals(28f, robert.iconDp)
+        assertFloatEquals(15f, robert.tempSp)
+        assertEquals(6, robert.hourCount)
     }
 
     @Test

@@ -51,7 +51,7 @@
              so the rows spread evenly down the widget (0.4.2 audit #3
              dead band); collapses to 0 when the widget is too short
              for spare space. -->
-        <View
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
@@ -79,7 +79,7 @@
              so the rows spread evenly down the widget (0.4.2 audit #3
              dead band); collapses to 0 when the widget is too short
              for spare space. -->
-        <View
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
@@ -94,7 +94,7 @@
              so the rows spread evenly down the widget (0.4.2 audit #3
              dead band); collapses to 0 when the widget is too short
              for spare space. -->
-        <View
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
@@ -108,7 +108,7 @@
              so the rows spread evenly down the widget (0.4.2 audit #3
              dead band); collapses to 0 when the widget is too short
              for spare space. -->
-        <View
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
@@ -122,7 +122,7 @@
              so the rows spread evenly down the widget (0.4.2 audit #3
              dead band); collapses to 0 when the widget is too short
              for spare space. -->
-        <View
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />
@@ -136,7 +136,7 @@
              so the rows spread evenly down the widget (0.4.2 audit #3
              dead band); collapses to 0 when the widget is too short
              for spare space. -->
-        <View
+        <ImageView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1" />

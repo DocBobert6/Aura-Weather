@@ -34,14 +34,16 @@ import kotlin.math.sqrt
  * reproduces today's rendering EXACTLY (same icon dp, same text
  * sp) at any placement whose content fits; a height-fit cap (below)
  * only engages where today's sizes would overflow, so a placement
- * that fits today renders byte-identical to today.
+ * that fits today renders byte-identical to today — except the hero
+ * temp, which audit #4 item D raised from 34sp to 44sp to match the
+ * app's proportions (see MAIN_TEMP_SP).
  *
  * Height-fit cap: the bucket is chosen by the constraining
  * dimension, but the content STACK (logo + icon row + text lines
- * for the main widget; place + label + icon + temp for the strip)
- * is taller than the bucket scale alone guarantees — e.g. a 4x2
- * main widget is wide but only ~140dp tall, so LARGE text would
- * clip top/bottom. The effective scale is therefore
+ * for the main widget; place + label + icon + gap + temp for the
+ * strip) is taller than the bucket scale alone guarantees — e.g.
+ * a 4x2 main widget is wide but only ~140dp tall, so LARGE text
+ * would clip top/bottom. The effective scale is therefore
  * `min(bucketScale, allocatedHeight / stackHeightAtScale1)`:
  * bigger grows only where there is room, smaller shrinks to fit,
  * and content NEVER clips at the widget bounds. The cap is
@@ -50,21 +52,43 @@ import kotlin.math.sqrt
  * from Robert's 2026-11-28 screenshot, 912x2048 px at ~2.22
  * px/dp: his main widget is ~375x281dp, his strip ~375x90dp,
  * against declared minima of 110x110 / 180x40). At those real
- * sizes the main widget grows to LARGE, the strip sits just under
- * DEFAULT (~0.94x — its 1-row height cannot grow, see below),
- * and nothing that fits today changes size.
+ * sizes the main widget grows to LARGE. The strip is the
+ * exception: its scale is height-bound to ONE row
+ * ([stripHeightFitScale]), never to the allocated height — see
+ * "Strip height" below.
  *
- * Strip height: the strip's resizeMode is horizontal-only and its
- * height is one launcher row (~90dp on Robert's phone), so its
- * scale is effectively set by the height-fit cap (~0.94x at his
- * size) at every width. Width growth shows as MORE COLUMNS
+ * Strip height (0.4.3, widget audit #4, item B — CORRECTED):
+ * the strip's resizeMode is horizontal-only and its height is
+ * one launcher row (~90dp on Robert's phone), so its scale is
+ * governed by the height of ONE row, never by the allocated
+ * height: any height at or above one row renders exactly
+ * DEFAULT (1.0x — 28dp icon, 12/11/15sp), and only a shorter
+ * allocation shrinks the scale by the height-fit cap (see
+ * [stripHeightFitScale]). Width growth shows as MORE COLUMNS
  * ([stripHourCount] is unchanged: 4 narrow, 5 middle, 6 wide)
- * and wider columns, not bigger glyphs — a taller icon would
- * clip in a 1-row strip. The strip's no-clip fix is therefore
- * mostly the width caps: every text run is ellipsised to the
- * allocated width / column width instead of the old fixed
- * 320dp / 56dp caps, which is what let runs spill past the
- * widget's edges when dragged narrow.
+ * and wider columns, not bigger glyphs.
+ *
+ * Why the 0.4.2 claim was wrong: it said the strip "sits just
+ * under DEFAULT (~0.94x)" at Robert's size — but that assumed
+ * a ~90dp placement. The launcher actually gave him a ~189dp-
+ * tall placement (navy panel 420px, measured 2026-11-28), where
+ * the old cap — `allocatedHeight / stackHeightAtScale1` —
+ * released (189 / 95.6 ≈ 1.98) and the width-keyed LARGE bucket
+ * scaled the glyphs to 1.5x: icons 28 -> ~37dp, temps 15 ->
+ * ~22sp (measured 82px vs 56px before), the opposite of the
+ * claim. And the ~0.94x itself was a needless shrink: the
+ * DEFAULT sizes are the proven 1-row rendering (the pre-0.4.2
+ * fixed sizes rendered in an ~88dp row on 2026-11-28 11:40 with
+ * no clipping), while the 99.6dp stack estimate is conservative
+ * (the 1.2x line-height estimate plus 2dp padding per run
+ * overstates the true bitmap heights) — so one full row renders
+ * exactly DEFAULT, and the estimate only governs sub-row
+ * placements. The 0.90 -> 1.0 step at exactly one row is that
+ * deliberate boundary, documented on [stripHeightFitScale].
+ * The strip's no-clip fix is therefore mostly the width caps:
+ * every text run is ellipsised to the allocated width / column
+ * width instead of the old fixed 320dp / 56dp caps, which is
+ * what let runs spill past the widget's edges when dragged narrow.
  *
  * Text stays bitmap-rendered Star4000 throughout
  * ([WidgetTextBitmapRenderer]): scaling changes the BITMAP
@@ -105,7 +129,11 @@ const val RADAR_DEFAULT_MIN_HEIGHT_DP: Int = 110
  *   height-fit cap).
  * - strip: keyed on width (height is one fixed row). SMALL below
  *   the 180dp declared minimum, LARGE at 300dp+ — the same
- *   threshold where [stripHourCount] shows 6 columns.
+ *   threshold where [stripHourCount] shows 6 columns. The bucket
+ *   is only an upper bound for narrow widths now: the effective
+ *   scale additionally never exceeds DEFAULT — see the one-row
+ *   height rule ([stripHeightFitScale]) — so a wide strip shows
+ *   more columns, not bigger glyphs.
  * - radar: keyed on width. SMALL below the 250dp declared
  *   minimum, LARGE at 400dp+ (wider than any standard 4-cell
  *   placement on a phone grid).
@@ -138,9 +166,21 @@ fun radarSizeBucket(minWidthDp: Int, minHeightDp: Int): WidgetSizeBucket = when 
 /** Main widget condition icon, dp (widget_main.xml, 44dp). */
 const val MAIN_ICON_DP: Float = 44f
 
-/** Main widget text sizes, sp (WidgetRemoteViews, before this change). */
+/** Main widget text sizes, sp (WidgetRemoteViews, before this change).
+ * Audit #4 item D: the hero temp was 34sp while every other widget
+ * size already sat at 0.59–0.92x its app counterpart — the temp was
+ * the outlier (0.47x the app's 72sp displayLarge hero). 44sp restores
+ * the app's proportions at the widget's 44dp icon: temp/icon 44/44 =
+ * 1.0 against the app's 72sp/68dp = 1.06, and temp/place 44/13 = 3.38
+ * against the app's 72/22 = 3.27. At a LARGE placement it renders
+ * 66sp, close to the app's 72sp hero. The temp view is wrap_content
+ * and the icon row's spacers absorb the +10.8dp stack growth, so no
+ * layout change is needed; the height-fit cap still governs small
+ * placements. All other sizes are unchanged: the strip already
+ * matches the app (label 11sp = labelSmall 11sp, temp 15sp vs
+ * titleMedium 16sp, icon 28dp vs 32dp). */
 const val MAIN_LOGO_SP: Float = 12f
-const val MAIN_TEMP_SP: Float = 34f
+const val MAIN_TEMP_SP: Float = 44f
 const val MAIN_PLACE_SP: Float = 13f
 const val MAIN_CONDITION_SP: Float = 12f
 const val MAIN_HIGHLOW_SP: Float = 12f
@@ -185,7 +225,7 @@ fun widgetDpToPx(dp: Float, density: Float): Int =
  * logo box + icon/temp row + place + condition + high/low +
  * updated + ticker + root padding (8dp each side) + the place
  * (2dp) and ticker (6dp) top margins. At scale 1.0 this is
- * ~174dp — taller than the 110dp declared minimum, which is why
+ * ~185dp — taller than the 110dp declared minimum, which is why
  * the fit cap (not the bucket) governs a literal-minimum
  * placement; real 2-row allocations are ~280dp (measured).
  */
@@ -203,15 +243,18 @@ fun mainStackHeightDp(scale: Float): Float {
 
 /**
  * The strip's content-stack height at [scale], in dp: place line +
- * one hour column (label + icon + temp) + root padding (8dp each
- * side). At scale 1.0 this is ~96dp — taller than the 40dp
- * declared minimum, and just over a real 1-row allocation
- * (~90dp, measured), which is why the strip sits just under
- * DEFAULT scale at Robert's size instead of growing with width.
+ * one hour column (label + icon + icon/temp gap + temp) + root
+ * padding (8dp each side). At scale 1.0 this is 99.6dp — taller
+ * than the 40dp declared minimum, and just over a real 1-row
+ * allocation (~90dp, measured). The estimate is conservative
+ * (see the "Strip height" note above), so it governs only
+ * sub-row placements via [stripHeightFitScale]; at one row or
+ * taller the strip renders exactly DEFAULT.
  */
 fun stripStackHeightDp(scale: Float): Float {
     val column = widgetTextLineHeightDp(STRIP_LABEL_SP) +
         STRIP_ICON_DP +
+        STRIP_ICON_TEMP_GAP_DP +
         widgetTextLineHeightDp(STRIP_TEMP_SP)
     return (widgetTextLineHeightDp(STRIP_PLACE_SP) + column + 16f) * scale
 }
@@ -237,6 +280,53 @@ fun heightFitScale(stackHeightAtScale1: Float, minHeightDp: Int): Float {
  */
 fun effectiveScale(bucketScale: Float, fitScale: Float): Float =
     min(bucketScale, fitScale).coerceIn(0.25f, 1.5f)
+
+// ---------------------------------------------------------------------------
+// Strip one-row rule (0.4.3, audit #4 item B) + icon/temp gap (item C).
+// ---------------------------------------------------------------------------
+
+/**
+ * Height of one launcher row for the strip, in dp. The strip's
+ * resizeMode is horizontal-only, so its height is one row
+ * (~88–90dp measured on Robert's phone) — except when the
+ * launcher hands it more, as it did on 2026-11-28 (~189dp).
+ */
+const val STRIP_ONE_ROW_HEIGHT_DP: Int = 90
+
+/**
+ * Reserved gap between an hour icon's bottom and its temp's top,
+ * in dp at scale 1.0 (0.4.3, audit #4 item C). The measured gap
+ * was 5px at LARGE / 2px at DEFAULT — tight enough to read as
+ * touching; 4dp (≈9px at Robert's ~2.22 px/dp) is visibly open
+ * without pushing the stack taller than one row can hold.
+ * [WidgetRemoteViews.buildStrip] applies it as transparent space at the bottom of
+ * the rendered icon bitmap, so it works on every API level
+ * (minSdk 24 — RemoteViews cannot set a margin below API 31).
+ */
+const val STRIP_ICON_TEMP_GAP_DP: Float = 4f
+
+/** Icon/temp gap at [scale], in dp (see [STRIP_ICON_TEMP_GAP_DP]). */
+fun stripIconTempGapDp(scale: Float): Float = STRIP_ICON_TEMP_GAP_DP * scale
+
+/**
+ * Height-fit scale for the strip, bound to ONE row (0.4.3, audit
+ * #4 item B). At or above one row ([STRIP_ONE_ROW_HEIGHT_DP])
+ * this is exactly 1.0 — extra allocated height NEVER grows the
+ * glyphs (that is what 0.4.2 got wrong: at Robert's 189dp
+ * placement the old cap released and the width-keyed LARGE
+ * bucket scaled the strip to 1.5x). Below one row the
+ * conservative stack fit governs, so a sub-row placement shrinks
+ * instead of clipping. The 0.90 -> 1.0 step at exactly one row
+ * is deliberate: the stack estimate (see [stripStackHeightDp])
+ * is conservative, and DEFAULT is the proven 1-row rendering
+ * (pre-0.4.2 fixed sizes in an ~88dp row, measured 2026-11-28
+ * 11:40) — so one full row renders exactly DEFAULT rather than
+ * the estimate's 0.90x.
+ */
+fun stripHeightFitScale(minHeightDp: Int): Float {
+    if (minHeightDp >= STRIP_ONE_ROW_HEIGHT_DP) return 1.0f
+    return heightFitScale(stripStackHeightDp(1.0f), minHeightDp)
+}
 
 /** True when the allocated size is known (both dimensions positive). */
 fun hasKnownSize(minWidthDp: Int, minHeightDp: Int): Boolean =
@@ -277,7 +367,9 @@ data class MainWidgetSizing(
     val stackHeightDp: Float
 )
 
-/** Today's rendering, exactly: DEFAULT bucket, scale 1.0. */
+/** Today's rendering, exactly: DEFAULT bucket, scale 1.0. (Audit #4
+ * item D moved the hero temp 34sp -> 44sp; every other value here is
+ * still 0.4.2's.) */
 fun defaultMainWidgetSizing(): MainWidgetSizing = MainWidgetSizing(
     bucket = WidgetSizeBucket.DEFAULT,
     scale = 1.0f,
@@ -350,6 +442,8 @@ data class StripWidgetSizing(
     val placeSp: Float,
     val labelSp: Float,
     val tempSp: Float,
+    /** Reserved gap between icon bottom and temp top, in dp (item C). */
+    val iconTempGapDp: Float,
     /** Hour columns shown at this width ([stripHourCount], unchanged). */
     val hourCount: Int,
     /** Width of one hour column, in dp (allocated width / count). */
@@ -376,6 +470,7 @@ fun defaultStripWidgetSizing(): StripWidgetSizing = StripWidgetSizing(
     placeSp = STRIP_PLACE_SP,
     labelSp = STRIP_LABEL_SP,
     tempSp = STRIP_TEMP_SP,
+    iconTempGapDp = STRIP_ICON_TEMP_GAP_DP,
     hourCount = stripHourCount(STRIP_DEFAULT_MIN_WIDTH_DP),
     columnWidthDp = STRIP_DEFAULT_MIN_WIDTH_DP / 4f,
     maxColumnWidthDp = 56f,
@@ -387,9 +482,13 @@ fun defaultStripWidgetSizing(): StripWidgetSizing = StripWidgetSizing(
 fun stripWidgetSizing(minWidthDp: Int, minHeightDp: Int): StripWidgetSizing {
     if (!hasKnownSize(minWidthDp, minHeightDp)) return defaultStripWidgetSizing()
     val bucket = stripSizeBucket(minWidthDp, minHeightDp)
+    // 0.4.3 (audit #4 item B): height-bound to ONE row — the
+    // allocated height never grows the glyphs (see
+    // [stripHeightFitScale]); the width-keyed bucket only caps
+    // narrow placements.
     val scale = effectiveScale(
         bucket.scale,
-        heightFitScale(stripStackHeightDp(1.0f), minHeightDp)
+        stripHeightFitScale(minHeightDp)
     )
     val count = stripHourCount(minWidthDp)
     val columnWidth = minWidthDp / count.toFloat()
@@ -400,6 +499,7 @@ fun stripWidgetSizing(minWidthDp: Int, minHeightDp: Int): StripWidgetSizing {
         placeSp = STRIP_PLACE_SP * scale,
         labelSp = STRIP_LABEL_SP * scale,
         tempSp = STRIP_TEMP_SP * scale,
+        iconTempGapDp = stripIconTempGapDp(scale),
         hourCount = count,
         columnWidthDp = columnWidth,
         maxColumnWidthDp = max(24f, columnWidth - 4f),
@@ -410,15 +510,22 @@ fun stripWidgetSizing(minWidthDp: Int, minHeightDp: Int): StripWidgetSizing {
 
 /**
  * No-clip guarantee for the strip at this placement: the icon
- * fits the allocated height with margin, the estimated stack
- * fits the allocated height (0.5dp slack), and every column run
- * is capped inside its column (which is inside the widget).
+ * fits the allocated height with margin, every column run is
+ * capped inside its column (which is inside the widget), and
+ * the stack fits — with one carve-out (0.4.3 item B): at or
+ * above one row the stack ESTIMATE (99.6dp at scale 1.0) exceeds
+ * the allocation, but DEFAULT is the proven 1-row rendering
+ * (pre-0.4.2 fixed sizes in an ~88dp row, no clipping), so the
+ * estimate does not count against a full row; below one row the
+ * estimated stack must fit the allocated height (0.5dp slack).
  */
 fun stripWidgetContentFits(minWidthDp: Int, minHeightDp: Int): Boolean {
     if (!hasKnownSize(minWidthDp, minHeightDp)) return true
     val sizing = stripWidgetSizing(minWidthDp, minHeightDp)
+    val heightOk = minHeightDp >= STRIP_ONE_ROW_HEIGHT_DP ||
+        sizing.stackHeightDp <= minHeightDp + 0.5f
     return sizing.iconDp <= minHeightDp - 8f &&
-        sizing.stackHeightDp <= minHeightDp + 0.5f &&
+        heightOk &&
         sizing.maxColumnWidthDp <= sizing.columnWidthDp &&
         sizing.maxWideWidthDp <= minWidthDp - 8f
 }

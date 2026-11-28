@@ -9,20 +9,28 @@
      Sizes and colours match the old TextViews. 0.4.2 (audit #3 item
      3): the hour icons are wrap_content — WidgetRemoteViews renders
      them to bitmaps at the computed pixel size, so they scale with
-     the placement on every API level. -->
+     the placement on every API level. 0.4.3 (audit #4 item B): the
+     place + hours render as ONE centred content block (content
+     wrap_content, root gravity center_vertical, hours row
+     wrap_content) — the old match_parent content with the place
+     pinned at the top and the hours row weight-centred in the rest
+     left ~80px of dead navy between place and hours and ~90px
+     below the temps at tall placements. No dead bands inside the
+     block now; extra height is symmetric navy around it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_strip_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_panel_bg"
     android:orientation="vertical"
+    android:gravity="center_vertical"
     android:padding="8dp">
 
     <!-- Live content; hidden when there is no cached state. -->
     <LinearLayout
         android:id="@+id/widget_strip_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical">
 
         <ImageView
@@ -33,8 +41,7 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="horizontal">
 

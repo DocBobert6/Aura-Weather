@@ -5,13 +5,11 @@
     android:viewportHeight="24">
     <!-- Partly cloudy, night: crescent moon top-left + cloud bottom-right
          (widget-audit item 7c). The ic_widget_partly layout with the sun
-         swapped for the crescent from ic_widget_moon (same two-disc
-         evenOdd construction, smaller), so partly-night is never a plain
-         moon identical to clear — and never the day drawable's sun at
-         night. White-filled so RemoteViews tints it via setColorFilter.
-         WIRING OWED (WidgetState.kt / WidgetRemoteViews.kt, owned
-         elsewhere): PartlyCloudyNight must map to this drawable instead
-         of ic_widget_partly — see WidgetConditionIcon. -->
+         swapped for a smaller crescent (two-disc evenOdd construction),
+         so partly-night is never a plain moon identical to clear — and
+         never the day drawable's sun at night. This geometry is exactly
+         the app's PartlyCloudyNightIcon (HomeScreen.kt). White-filled
+         so RemoteViews tints it via setColorFilter. -->
     <path
         android:fillColor="#FFFFFF"
         android:fillType="evenOdd"

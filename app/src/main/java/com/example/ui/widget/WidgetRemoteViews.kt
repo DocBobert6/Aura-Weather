@@ -66,6 +66,7 @@ object WidgetRemoteViews {
     internal fun conditionIconRes(icon: WidgetConditionIcon): Int = when (icon) {
         WidgetConditionIcon.Sunny -> R.drawable.ic_widget_sunny
         WidgetConditionIcon.Moon -> R.drawable.ic_widget_moon
+        WidgetConditionIcon.NightsStay -> R.drawable.ic_widget_nights_stay
         WidgetConditionIcon.PartlyCloudy -> R.drawable.ic_widget_partly
         WidgetConditionIcon.PartlyCloudyNight -> R.drawable.ic_widget_partly_night
         WidgetConditionIcon.Cloudy -> R.drawable.ic_widget_cloud
@@ -73,6 +74,7 @@ object WidgetRemoteViews {
         WidgetConditionIcon.Rain -> R.drawable.ic_widget_rain
         WidgetConditionIcon.Snow -> R.drawable.ic_widget_snow
         WidgetConditionIcon.Storm -> R.drawable.ic_widget_storm
+        WidgetConditionIcon.Windy -> R.drawable.ic_widget_windy
     }
 
     /**
@@ -81,20 +83,26 @@ object WidgetRemoteViews {
      * wrap_content, so the bitmap's pixel size IS the displayed
      * size — this is what lets the strip icons scale on every API
      * level (minSdk 24), where setViewLayoutWidth needs API 31+.
-     * Never throws: null falls back to the old resource path.
+     * [bottomPaddingPx] adds transparent rows below the icon
+     * (0.4.3, audit #4 item C: the strip's icon/temp gap — a
+     * RemoteViews margin needs API 31+, so the gap rides in the
+     * bitmap instead and works on every API level). The drawable
+     * stays top-aligned at [sizePx] x [sizePx]; only the bitmap
+     * grows. Never throws: null falls back to the old resource path.
      */
     private fun renderIconBitmap(
         context: Context,
         resId: Int,
         tintColor: Int,
-        sizePx: Int
+        sizePx: Int,
+        bottomPaddingPx: Int = 0
     ): Bitmap? {
         return runCatching {
             val drawable = context.getDrawable(resId)?.mutate() ?: return null
             drawable.setTint(tintColor)
             drawable.setBounds(0, 0, sizePx, sizePx)
             val bitmap = Bitmap.createBitmap(
-                sizePx, sizePx, Bitmap.Config.ARGB_8888
+                sizePx, sizePx + bottomPaddingPx, Bitmap.Config.ARGB_8888
             )
             drawable.draw(Canvas(bitmap))
             bitmap
@@ -327,6 +335,12 @@ object WidgetRemoteViews {
             WidgetTextFace.Small, sizing.placeSp, R.color.retro_text_primary,
             sizing.maxWideWidthDp
         )
+        // 0.4.3 (audit #4 item C): the icon/temp gap, in px at
+        // this placement's scale — rides at the bottom of the
+        // icon bitmap (see [renderIconBitmap]).
+        val iconTempGapPx = widgetDpToPx(
+            sizing.iconTempGapDp, context.resources.displayMetrics.density
+        )
         hourColumns.forEachIndexed { index, column ->
             if (index < hours.size) {
                 val point = hours[index]
@@ -342,6 +356,8 @@ object WidgetRemoteViews {
                 // wrap_content, so the bitmap size IS the displayed
                 // size on every API level. A render failure falls
                 // back to the old resource path (fixed 28dp icon).
+                // 0.4.3 (item C): the bitmap carries the icon/temp
+                // gap as transparent rows below the icon.
                 val iconPx = widgetDpToPx(
                     sizing.iconDp, context.resources.displayMetrics.density
                 )
@@ -349,7 +365,8 @@ object WidgetRemoteViews {
                     context,
                     conditionIconRes(icon),
                     context.getColor(conditionIconTintRes(icon)),
-                    iconPx
+                    iconPx,
+                    iconTempGapPx
                 )
                 if (iconBitmap != null) {
                     views.setImageViewBitmap(column.icon, iconBitmap)
