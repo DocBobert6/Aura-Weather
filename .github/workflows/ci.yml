@@ -33,6 +33,32 @@ jobs:
             exit 1
           fi
 
+      # 0.4.2 main-widget load failure: RemoteViews only inflates
+      # @RemoteView-annotated classes. 0.4.2 put six plain <View>
+      # spacers in widget_main.xml and the whole main widget failed
+      # to render on device (grey box with "Fix" pill) — aapt and
+      # Gradle both stay silent about it. No widget layout may ever
+      # contain a class RemoteViews cannot inflate again — fail the
+      # build if any tag outside the @RemoteView allowlist appears.
+      - name: No disallowed RemoteViews tags in widget layouts (0.4.2 main-widget guard)
+        run: |
+          set -euo pipefail
+          # RemoteViews-allowed classes only (android.appwidget.RemoteViews
+          # reference): layouts FrameLayout/LinearLayout/RelativeLayout/
+          # GridLayout; widgets TextView/Button/ImageButton/ImageView/
+          # ProgressBar/AnalogClock/Chronometer/ListView/GridView/StackView/
+          # AdapterViewFlipper/ViewFlipper. Anything else — plain <View>,
+          # <Space>, <include>, <merge>, custom views — takes the whole
+          # widget down on device, so the build fails on it here.
+          allowed='^(FrameLayout|LinearLayout|RelativeLayout|GridLayout|TextView|Button|ImageButton|ImageView|ProgressBar|AnalogClock|Chronometer|ListView|GridView|StackView|AdapterViewFlipper|ViewFlipper)$'
+          tags=$(grep -rhoE '<[A-Za-z][A-Za-z0-9_.]*' app/src/main/res/layout/widget_*.xml | sed 's/^<//' | sort -u)
+          bad=$(echo "$tags" | grep -vE "$allowed" || true)
+          if [ -n "$bad" ]; then
+            echo "disallowed tag(s) in widget layouts (not @RemoteView-annotated): $bad"
+            grep -rnE "<($(echo "$bad" | paste -sd '|'))([ >]|$)" app/src/main/res/layout/widget_*.xml || true
+            exit 1
+          fi
+
       # JDK 21, not 17: Robolectric's Android SDK 36 sandbox requires
       # Java 21 ("Android SDK 36 requires Java 21 (have Java 17)").
       # AGP 9.1.1 and Gradle 9.3.1 both run fine on 21.
