@@ -295,6 +295,12 @@ object WeatherMappers {
             // probe: ILN hourly 02:00 "Partly Cloudy"; OM WMO code 0,
             // cloud 1%). "Mostly Cloudy" has no "partly" and still maps
             // to Cloudy, which is the honest reading of mostly-cloudy.
+            // Audit #4 item E (2026-11-28): the 18:00 strip cell showed
+            // a partly-night glyph while a later NWS probe said "Mostly
+            // Cloudy" — this text cannot produce that glyph (it maps to
+            // Cloudy here), so the app held different data for the hour
+            // (an older NWS vintage, or an OM-fallback WMO 1/2), not a
+            // mapping error. Pinned in WidgetAudit4ItemETest.
             lower.contains("partly") -> if (isDaytime) WeatherCondition.PartlyCloudyDay else WeatherCondition.PartlyCloudyNight
             lower.contains("overcast") || lower.contains("cloudy") -> WeatherCondition.Cloudy
             lower.contains("sunny") || lower.contains("clear") || lower.contains("fair") ->
