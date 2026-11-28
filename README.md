@@ -6,6 +6,11 @@ The look is the classic late-90s / early-2000s Weather Channel local forecast �
 
 ## Status
 
+0.4.3 — tag `v0.4.3` (`versionName "0.4.3"` / `versionCode 19` in
+`app/build.gradle.kts`), arm64-only APK. Widget audit #4 fixes: the
+main widget loads again, the strip keeps its proper size in tall
+placements with no dead bands, and the widget icons and type match
+the app.
 0.4.2 — tag `v0.4.2` (`versionName "0.4.2"` / `versionCode 18` in
 `app/build.gradle.kts`), arm64-only APK. Widget fix batch: the main
 widget fills its height, the ticker never repeats the body, widgets
