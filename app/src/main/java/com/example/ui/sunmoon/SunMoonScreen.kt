@@ -513,8 +513,8 @@ private fun MoonDiscCanvas(
                     // Faint highlight arc on the rim towards the light.
                     drawArc(
                         color = Color.White.copy(alpha = shade.rimHighlightAlpha),
-                        startAngleDegrees = if (geometry.litSideRight) -95f else -185f,
-                        sweepAngleDegrees = 100f,
+                        startAngle = if (geometry.litSideRight) -95f else -185f,
+                        sweepAngle = 100f,
                         useCenter = false,
                         topLeft = craterCenter - Offset(craterRadius, craterRadius),
                         size = Size(craterRadius * 2f, craterRadius * 2f),
