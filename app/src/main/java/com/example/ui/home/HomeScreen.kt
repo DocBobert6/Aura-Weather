@@ -66,6 +66,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -76,7 +77,7 @@ import com.example.core.UnitFormatter
 import com.example.data.mapper.WeatherMappers
 import com.example.data.mapper.pressureDescriptor
 import com.example.data.mapper.UvCardState
-import com.example.data.mapper.shortConditionCode
+import com.example.data.mapper.dailyConditionLabel
 import com.example.data.mapper.uvCardState
 import com.example.data.mapper.visibilityDescriptor
 import com.example.domain.model.AlertSeverity
@@ -993,13 +994,20 @@ private fun DailyForecastCard(
     isDaytimeNow: Boolean = true
 ) {
     val dayFormatter = remember { DateTimeFormatter.ofPattern("EEE", Locale.US) }
+    // Screen width in dp: the condition label (full word vs short code)
+    // is chosen from it — see dailyConditionLabel in DailyShortCodes.kt.
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp.toFloat()
 
     RetroPanel(shape = RetroShapes.medium, 
         modifier = Modifier
             .fillMaxWidth()
             .testTag("daily_forecast_card")
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        // Card padding is 14dp horizontal, 18dp vertical (Build 1:
+        // was 18dp all round; 4dp a side was trimmed so the longest
+        // full condition words fit the condition column at 411dp —
+        // see the budget in DailyShortCodes.kt).
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 18.dp)) {
             Text(
                 text = "14-DAY OUTLOOK",
                 style = MaterialTheme.typography.labelMedium,
@@ -1037,7 +1045,10 @@ private fun DailyForecastCard(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal,
                         color = RetroTokens.TextPrimary,
-                        modifier = Modifier.width(48.dp)
+                        // Day column is 40dp (Build 1: was 48dp;
+                        // longest day label "TODAY" is 5 chars at
+                        // 14sp = 34.5dp, so 40dp leaves 5.5dp spare).
+                        modifier = Modifier.width(40.dp)
                     )
 
                     // The icon must agree with the rain chance: a sun icon
@@ -1081,20 +1092,25 @@ private fun DailyForecastCard(
                     }
 
                     // Condition as a text column, not a bar: the tabular
-                    // form of the classic 3-day panels. Short code, not
-                    // the full name (0.3.3 item 5): the full name never
-                    // fit - "PARTLY CLOUDY" is 13 chars at 14sp in an
-                    // 83dp column. The icon still announces the full
-                    // name (contentDescription above).
+                    // form of the classic 3-day panels. Full word where
+                    // it fits (Build 1): dailyConditionLabel returns the
+                    // full display name when its estimated width fits
+                    // the condition column for this screen width, else
+                    // the 0.3.3 short code — the only fallback, never a
+                    // new abbreviation. The icon still announces the
+                    // full name (contentDescription above). The column
+                    // is 109dp at 411dp (every full word fits) and 58dp
+                    // at 360dp (the 10+ char words fall back); the full
+                    // budget lives in DailyShortCodes.kt.
                     Text(
-                        text = shortConditionCode(displayCondition),
+                        text = dailyConditionLabel(displayCondition, screenWidthDp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = RetroTokens.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 8.dp)
+                            .padding(end = 4.dp)
                     )
 
                     Text(
@@ -1102,7 +1118,11 @@ private fun DailyForecastCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = RetroTokens.TextSecondary,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(56.dp)
+                        // Amount column is 50dp (Build 1: was 56dp; the
+                        // amount is labelSmall 11sp, so the longest
+                        // formatted amount — 8 chars, "99.99 in" /
+                        // "999.9 mm" — is ~45.8dp, leaving 4.2dp spare).
+                        modifier = Modifier.width(50.dp)
                     )
 
                     Text(
