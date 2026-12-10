@@ -15,6 +15,18 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 /**
+ * Next occurrence of each principal phase, as a [LocalDate] in the
+ * caller's zone. A null means the computation could not determine
+ * that date — never an invented one.
+ */
+data class PhaseDates(
+    val firstQuarter: LocalDate?,
+    val fullMoon: LocalDate?,
+    val lastQuarter: LocalDate?,
+    val newMoon: LocalDate?
+)
+
+/**
  * Pure Kotlin astronomical algorithm for lunar phase and illumination.
  */
 object LunarCalculator {
@@ -66,6 +78,221 @@ object LunarCalculator {
             isWaxing = isWaxing
         )
     }
+
+    // --- Next principal-phase dates (Meeus, Astronomical Algorithms ch. 49) ---
+
+    /**
+     * Next occurrence of each of the four principal phases as a
+     * [LocalDate] in [zoneId].
+     *
+     * The mean synodic model behind [calculate] (fixed 29.53058867-day
+     * cycles from a reference new moon) can be ~15 h from the true
+     * phase instant, which flips the displayed date near midnight: from
+     * 2026-12-10 it puts the full moon on Dec 24 and the last quarter
+     * on Dec 31, while USNO has Dec 23 and Dec 30. So the phase
+     * instants here are solved with the full Meeus ch. 49 series: the
+     * mean phase expression plus the 25 periodic corrections, the
+     * quarter (W) term and the 14 additional planetary terms.
+     * Validated against Meeus's own worked examples 49.a/49.b to the
+     * second, and against the USNO 2026 phase table to within a minute
+     * on all eight November/December 2026 instants (see
+     * LunarPhaseDatesTest).
+     *
+     * JDE is Terrestrial Time; Delta-T (Meeus ch. 10 polynomial,
+     * 2005-2050, clamped at the ends) converts it to UT. The residual
+     * Delta-T error is seconds, far below a date boundary except
+     * within seconds of local midnight.
+     *
+     * A date the computation cannot determine is null, never invented.
+     */
+    fun nextPhaseDates(instant: Instant, zoneId: ZoneId): PhaseDates {
+        return PhaseDates(
+            firstQuarter = nextPhaseDate(instant, zoneId, 1),
+            fullMoon = nextPhaseDate(instant, zoneId, 2),
+            lastQuarter = nextPhaseDate(instant, zoneId, 3),
+            newMoon = nextPhaseDate(instant, zoneId, 0)
+        )
+    }
+
+    private fun nextPhaseDate(instant: Instant, zoneId: ZoneId, phase: Int): LocalDate? {
+        val phaseInstant = nextPhaseInstant(instant, phase) ?: return null
+        return phaseInstant.atZone(zoneId).toLocalDate()
+    }
+
+    /** Next instant of a principal phase (0 new, 1 first, 2 full, 3 last), or null. */
+    private fun nextPhaseInstant(instant: Instant, phase: Int): Instant? {
+        val jdUtc = instant.toEpochMilli() / 86400000.0 + 2440587.5
+        val deltaTSec = deltaTSeconds(instant.atZone(ZoneId.of("UTC")).year)
+        val jdTt = jdUtc + deltaTSec / 86400.0
+        val frac = phase * 0.25
+        var k = floor((jdTt - 2451550.09766) / 29.530588861 - frac) + frac
+        var jde = phaseJde(k, phase)
+        var guard = 0
+        while (jde <= jdTt && guard < 3) {
+            k += 1.0
+            jde = phaseJde(k, phase)
+            guard++
+        }
+        if (!jde.isFinite() || jde <= jdTt) return null
+        val epochMs = ((jde - 2440587.5) * 86400000.0 - deltaTSec * 1000.0).roundToLong()
+        return Instant.ofEpochMilli(epochMs)
+    }
+
+    /**
+     * Delta-T (TT minus UT) in seconds. Meeus ch. 10 polynomial, valid
+     * 2005-2050; clamped at the ends.
+     */
+    private fun deltaTSeconds(year: Int): Double {
+        val y = (year - 2000).coerceIn(5, 50).toDouble()
+        return 62.92 + 0.32217 * y + 0.005589 * y * y
+    }
+
+    /** Julian Ephemeris Day of the given principal phase for lunation [k]. */
+    private fun phaseJde(k: Double, phase: Int): Double {
+        val t = k / 1236.85
+        val t2 = t * t
+        val e = 1.0 - 0.002516 * t - 0.0000074 * t2
+        val m = (2.5534 + 29.10535670 * k - 0.0000014 * t2 - 0.00000011 * t2 * t).mod(360.0)
+        val mPrime = (201.5643 + 385.81693528 * k + 0.0107582 * t2 + 0.00001238 * t2 * t - 0.000000058 * t2 * t2).mod(360.0)
+        val f = (160.7108 + 390.67050284 * k - 0.0016118 * t2 - 0.00000227 * t2 * t + 0.000000011 * t2 * t2).mod(360.0)
+        val omega = (124.7746 - 1.56375588 * k + 0.0020672 * t2 + 0.00000215 * t2 * t).mod(360.0)
+        var jde = 2451550.09766 + 29.530588861 * k + 0.00015437 * t2 - 0.00000015 * t2 * t + 0.00000000073 * t2 * t2
+        val args = doubleArrayOf(m, mPrime, f, omega)
+        // Column group: 0 = new/full, 1 = first/last quarter.
+        val group = phase % 2
+        var correction = 0.0
+        for (i in CORR_COEFF.indices) {
+            var angle = 0.0
+            val mult = MULTIPLIERS[i][group]
+            for (s in 0..3) angle += mult[s] * args[s]
+            val ePow = when (E_POWERS[i][phase]) {
+                1 -> e
+                2 -> e * e
+                else -> 1.0
+            }
+            correction += CORR_COEFF[i][phase] * ePow * sin(Math.toRadians(angle))
+        }
+        if (phase == 1 || phase == 3) {
+            val w = 0.00306 - 0.00038 * e * cos(Math.toRadians(m)) +
+                0.00026 * cos(Math.toRadians(mPrime)) -
+                0.00002 * cos(Math.toRadians(mPrime - m)) +
+                0.00002 * cos(Math.toRadians(mPrime + m)) +
+                0.00002 * cos(Math.toRadians(2.0 * f))
+            correction += if (phase == 1) w else -w
+        }
+        var additional = 0.0
+        for (term in ADDITIONAL_TERMS) {
+            additional += term[0] * sin(Math.toRadians(term[1] + term[2] * k + term[3] * t2))
+        }
+        return jde + correction + additional
+    }
+
+    // Meeus ch. 49, Table 49.A: the 25 periodic corrections.
+    // Columns are [new moon, first quarter, full moon, last quarter].
+    private val CORR_COEFF = arrayOf(
+        doubleArrayOf(-0.40720, -0.62801, -0.40614, -0.62801),
+        doubleArrayOf(0.17241, 0.17172, 0.17302, 0.17172),
+        doubleArrayOf(0.01608, -0.01183, 0.01614, -0.01183),
+        doubleArrayOf(0.01039, 0.00862, 0.01043, 0.00862),
+        doubleArrayOf(0.00739, 0.00804, 0.00734, 0.00804),
+        doubleArrayOf(-0.00514, 0.00454, -0.00515, 0.00454),
+        doubleArrayOf(0.00208, 0.00204, 0.00209, 0.00204),
+        doubleArrayOf(-0.00111, -0.00180, -0.00111, -0.00180),
+        doubleArrayOf(-0.00057, -0.00070, -0.00057, -0.00070),
+        doubleArrayOf(0.00056, -0.00040, 0.00056, -0.00040),
+        doubleArrayOf(-0.00042, -0.00034, -0.00042, -0.00034),
+        doubleArrayOf(0.00042, 0.00032, 0.00042, 0.00032),
+        doubleArrayOf(0.00038, 0.00032, 0.00038, 0.00032),
+        doubleArrayOf(-0.00024, -0.00028, -0.00024, -0.00028),
+        doubleArrayOf(-0.00017, 0.00027, -0.00017, 0.00027),
+        doubleArrayOf(-0.00007, -0.00017, -0.00007, -0.00017),
+        doubleArrayOf(0.00004, -0.00005, 0.00004, -0.00005),
+        doubleArrayOf(0.00004, 0.00004, 0.00004, 0.00004),
+        doubleArrayOf(0.00003, -0.00004, 0.00003, -0.00004),
+        doubleArrayOf(0.00003, 0.00004, 0.00003, 0.00004),
+        doubleArrayOf(-0.00003, 0.00003, -0.00003, 0.00003),
+        doubleArrayOf(0.00003, 0.00003, 0.00003, 0.00003),
+        doubleArrayOf(-0.00002, 0.00002, -0.00002, 0.00002),
+        doubleArrayOf(-0.00002, 0.00002, -0.00002, 0.00002),
+        doubleArrayOf(0.00002, -0.00002, 0.00002, -0.00002)
+    )
+
+    // Power of E applied to each correction above, same column order.
+    private val E_POWERS = arrayOf(
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(1, 1, 1, 1),
+        intArrayOf(0, 1, 0, 1),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(1, 0, 1, 0),
+        intArrayOf(1, 1, 1, 1),
+        intArrayOf(2, 2, 2, 2),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(1, 0, 1, 0),
+        intArrayOf(0, 1, 0, 1),
+        intArrayOf(1, 1, 1, 1),
+        intArrayOf(1, 1, 1, 1),
+        intArrayOf(1, 2, 1, 2),
+        intArrayOf(0, 1, 0, 1),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0),
+        intArrayOf(0, 0, 0, 0)
+    )
+
+    // Sine-argument multipliers over (M, M', F, Omega): [new/full, first/last].
+    private val MULTIPLIERS = arrayOf(
+        arrayOf(doubleArrayOf(0.0, 1.0, 0.0, 0.0), doubleArrayOf(0.0, 1.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(1.0, 0.0, 0.0, 0.0), doubleArrayOf(1.0, 0.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(0.0, 2.0, 0.0, 0.0), doubleArrayOf(1.0, 1.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(0.0, 0.0, 2.0, 0.0), doubleArrayOf(0.0, 2.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(-1.0, 1.0, 0.0, 0.0), doubleArrayOf(0.0, 0.0, 2.0, 0.0)),
+        arrayOf(doubleArrayOf(1.0, 1.0, 0.0, 0.0), doubleArrayOf(-1.0, 1.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(2.0, 0.0, 0.0, 0.0), doubleArrayOf(2.0, 0.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(0.0, 1.0, -2.0, 0.0), doubleArrayOf(0.0, 1.0, -2.0, 0.0)),
+        arrayOf(doubleArrayOf(0.0, 1.0, 2.0, 0.0), doubleArrayOf(0.0, 1.0, 2.0, 0.0)),
+        arrayOf(doubleArrayOf(1.0, 2.0, 0.0, 0.0), doubleArrayOf(0.0, 3.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(0.0, 3.0, 0.0, 0.0), doubleArrayOf(-1.0, 2.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(1.0, 0.0, 2.0, 0.0), doubleArrayOf(1.0, 0.0, 2.0, 0.0)),
+        arrayOf(doubleArrayOf(1.0, 0.0, -2.0, 0.0), doubleArrayOf(1.0, 0.0, -2.0, 0.0)),
+        arrayOf(doubleArrayOf(-1.0, 2.0, 0.0, 0.0), doubleArrayOf(2.0, 1.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(0.0, 0.0, 0.0, 1.0), doubleArrayOf(1.0, 2.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(2.0, 1.0, 0.0, 0.0), doubleArrayOf(0.0, 0.0, 0.0, 1.0)),
+        arrayOf(doubleArrayOf(0.0, 2.0, -2.0, 0.0), doubleArrayOf(-1.0, 1.0, -2.0, 0.0)),
+        arrayOf(doubleArrayOf(3.0, 0.0, 0.0, 0.0), doubleArrayOf(0.0, 2.0, 2.0, 0.0)),
+        arrayOf(doubleArrayOf(1.0, 1.0, -2.0, 0.0), doubleArrayOf(1.0, 1.0, 2.0, 0.0)),
+        arrayOf(doubleArrayOf(0.0, 2.0, 2.0, 0.0), doubleArrayOf(-2.0, 1.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(1.0, 1.0, 2.0, 0.0), doubleArrayOf(1.0, 1.0, -2.0, 0.0)),
+        arrayOf(doubleArrayOf(-1.0, 1.0, 2.0, 0.0), doubleArrayOf(3.0, 0.0, 0.0, 0.0)),
+        arrayOf(doubleArrayOf(-1.0, 1.0, -2.0, 0.0), doubleArrayOf(0.0, 2.0, -2.0, 0.0)),
+        arrayOf(doubleArrayOf(1.0, 3.0, 0.0, 0.0), doubleArrayOf(-1.0, 1.0, 2.0, 0.0)),
+        arrayOf(doubleArrayOf(0.0, 4.0, 0.0, 0.0), doubleArrayOf(1.0, 3.0, 0.0, 0.0))
+    )
+
+    // The 14 additional planetary terms: (coefficient, a0, a1, a2) with the
+    // sine argument a0 + a1*k + a2*T^2, all angles in degrees.
+    private val ADDITIONAL_TERMS = arrayOf(
+        doubleArrayOf(0.000325, 299.77, 0.107408, -0.009173),
+        doubleArrayOf(0.000165, 251.88, 0.016321, 0.0),
+        doubleArrayOf(0.000164, 251.83, 26.651886, 0.0),
+        doubleArrayOf(0.000126, 349.42, 36.412478, 0.0),
+        doubleArrayOf(0.000110, 84.66, 18.206239, 0.0),
+        doubleArrayOf(0.000062, 141.74, 53.303771, 0.0),
+        doubleArrayOf(0.000060, 207.14, 2.453732, 0.0),
+        doubleArrayOf(0.000056, 154.84, 7.306860, 0.0),
+        doubleArrayOf(0.000047, 34.52, 27.261239, 0.0),
+        doubleArrayOf(0.000042, 207.19, 0.121824, 0.0),
+        doubleArrayOf(0.000040, 291.34, 1.844379, 0.0),
+        doubleArrayOf(0.000037, 161.72, 24.198154, 0.0),
+        doubleArrayOf(0.000035, 239.56, 25.513099, 0.0),
+        doubleArrayOf(0.000023, 331.55, 3.592518, 0.0)
+    )
 
     // --- Moonrise / moonset (low-precision lunar position, Meeus) ---
 

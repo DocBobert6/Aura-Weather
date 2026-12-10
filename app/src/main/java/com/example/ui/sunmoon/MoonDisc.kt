@@ -1,0 +1,93 @@
+package com.example.ui.sunmoon
+
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.abs
+
+/**
+ * Pure terminator geometry for the Almanac moon discs (Build 2,
+ * v0.5.2). No Compose or Android imports: this file runs in the
+ * kotlinc + JUnit pure-test harness, so the geometry is pinned there
+ * and the Canvas in [SunMoonScreen] only draws from it.
+ *
+ * Model: a unit disc of radius R = 1, centre (0, 0), lit from the
+ * side the phase dictates (waxing: lit on the right; waning: lit on
+ * the left — northern-hemisphere view). The lit region is bounded by
+ * the outer limb on the lit side and by the terminator: a half-ellipse
+ * with vertical semi-axis R and horizontal semi-axis R * |2f - 1|,
+ * where f is the illuminated fraction. It crosses the equator at
+ * x = +(2f - 1) * R for a waxing moon and x = -(2f - 1) * R for a
+ * waning moon: a straight diameter at either quarter (f = 0.5), the
+ * full limb at new (f = 0) and full (f = 1), bulging towards the dark
+ * side for a crescent (f < 0.5) and towards the lit side for a
+ * gibbous moon (f > 0.5).
+ *
+ * This replaces the old flat two-circle drawing (white disc + a dark
+ * disc offset by 1.8 * f * R), whose shadow boundary is a circle, not
+ * a terminator: at first quarter it left only a sliver lit (shadow
+ * edge at +0.08R on the equator) instead of a true half-lit disc.
+ */
+data class TerminatorGeometry(
+    /** Illuminated fraction, clamped to 0..1. */
+    val illuminatedFraction: Double,
+    val isWaxing: Boolean,
+    /** Horizontal semi-axis of the terminator ellipse, in units of R. */
+    val terminatorSemiMinor: Double,
+    /** x of the terminator's equator crossing, in units of R. */
+    val terminatorEquatorX: Double,
+    /** True when the lit side is the right half of the disc. */
+    val litSideRight: Boolean,
+    /** True when the terminator arc bulges through the right half. */
+    val terminatorViaRight: Boolean,
+    val isFullyLit: Boolean,
+    val isFullyDark: Boolean
+)
+
+/** Terminator geometry for an illuminated fraction and waxing flag. */
+fun terminatorGeometry(
+    illuminatedFraction: Double,
+    isWaxing: Boolean
+): TerminatorGeometry {
+    val f = illuminatedFraction.coerceIn(0.0, 1.0)
+    val side = if (isWaxing) 1.0 else -1.0
+    return TerminatorGeometry(
+        illuminatedFraction = f,
+        isWaxing = isWaxing,
+        terminatorSemiMinor = abs(2.0 * f - 1.0),
+        terminatorEquatorX = side * (2.0 * f - 1.0),
+        litSideRight = isWaxing,
+        // The terminator bulges towards the lit side for a gibbous moon
+        // and towards the dark side for a crescent.
+        terminatorViaRight = (f > 0.5) == isWaxing,
+        isFullyLit = f >= 0.995,
+        isFullyDark = f <= 0.005
+    )
+}
+
+/**
+ * One crater on the full moon: centre (x, y) and radius, all in
+ * units of the disc radius, with (0, 0) the disc centre. Fixed
+ * positions, so every full moon in the app shows the same face.
+ */
+data class MoonCrater(val x: Double, val y: Double, val radius: Double)
+
+/** Crater detail, drawn only on a (near-)full moon. */
+val FULL_MOON_CRATERS: List<MoonCrater> = listOf(
+    MoonCrater(-0.38, -0.30, 0.10),
+    MoonCrater(0.30, -0.42, 0.08),
+    MoonCrater(0.45, 0.18, 0.11),
+    MoonCrater(-0.15, 0.28, 0.13),
+    MoonCrater(0.05, -0.05, 0.07),
+    MoonCrater(-0.55, 0.45, 0.07)
+)
+
+private val PHASE_DATE_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("MMM d", Locale.US)
+
+/**
+ * A principal-phase date as the Almanac shows it ("DEC 17").
+ * A missing date renders as "--", never an invented one.
+ */
+fun formatPhaseDate(date: LocalDate?): String =
+    date?.let { PHASE_DATE_FORMATTER.format(it).uppercase(Locale.US) } ?: "--"

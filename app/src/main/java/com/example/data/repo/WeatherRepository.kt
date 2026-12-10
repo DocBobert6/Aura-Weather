@@ -447,6 +447,12 @@ class WeatherRepository(
 
         // Astro calculations in the place's zone.
         val solar = SolarCalculator.calculate(resolvedPlace.point, now, zoneId)
+        // Tomorrow's sun times: the NEXT LOCAL DATE in the place's zone,
+        // not now + 24h (across a fall-back DST transition now + 24h can
+        // still land on today). Start of that date in the zone pins the
+        // date SolarCalculator derives.
+        val tomorrowInstant = now.atZone(zoneId).toLocalDate().plusDays(1).atStartOfDay(zoneId).toInstant()
+        val tomorrowSolar = SolarCalculator.calculate(resolvedPlace.point, tomorrowInstant, zoneId)
         val lunarBase = LunarCalculator.calculate(now)
         val (moonrise, moonset) = LunarCalculator.calculateRiseSet(
             date = now.atZone(zoneId).toLocalDate(),
@@ -454,7 +460,15 @@ class WeatherRepository(
             latitude = resolvedPlace.point.lat,
             longitude = resolvedPlace.point.lon
         )
-        val lunar = lunarBase.copy(moonrise = moonrise, moonset = moonset)
+        val phaseDates = LunarCalculator.nextPhaseDates(now, zoneId)
+        val lunar = lunarBase.copy(
+            moonrise = moonrise,
+            moonset = moonset,
+            nextFirstQuarterDate = phaseDates.firstQuarter,
+            nextFullMoonDate = phaseDates.fullMoon,
+            nextLastQuarterDate = phaseDates.lastQuarter,
+            nextNewMoonDate = phaseDates.newMoon
+        )
 
         // --- Current conditions. Every value is nullable: a provider that
         // did not return it leaves a null, and the UI shows "unavailable".
@@ -698,6 +712,7 @@ class WeatherRepository(
             airQuality = airQuality,
             pollen = pollen,
             solar = solar,
+            tomorrowSolar = tomorrowSolar,
             lunar = lunar,
             radarStation = points?.radarStation,
             forecastZone = points?.forecastZone?.substringAfterLast("/"),
@@ -938,6 +953,10 @@ class WeatherRepository(
             val now = Instant.now()
             val zoneId = runCatching { ZoneId.of(place.zoneId) }.getOrDefault(ZoneId.systemDefault())
             val solar = SolarCalculator.calculate(place.point, now, zoneId)
+            // Tomorrow's sun times: the NEXT LOCAL DATE in the place's
+            // zone, not now + 24h — see the fresh path above.
+            val tomorrowInstant = now.atZone(zoneId).toLocalDate().plusDays(1).atStartOfDay(zoneId).toInstant()
+            val tomorrowSolar = SolarCalculator.calculate(place.point, tomorrowInstant, zoneId)
             // Cache restore must recompute moonrise/moonset, exactly as the
             // fresh path does: LunarCalculator.calculate() alone leaves
             // them null, so a cached state showed no moonrise/moonset
@@ -949,7 +968,15 @@ class WeatherRepository(
                 latitude = place.point.lat,
                 longitude = place.point.lon
             )
-            val lunar = lunarBase.copy(moonrise = moonrise, moonset = moonset)
+            val phaseDates = LunarCalculator.nextPhaseDates(now, zoneId)
+            val lunar = lunarBase.copy(
+                moonrise = moonrise,
+                moonset = moonset,
+                nextFirstQuarterDate = phaseDates.firstQuarter,
+                nextFullMoonDate = phaseDates.fullMoon,
+                nextLastQuarterDate = phaseDates.lastQuarter,
+                nextNewMoonDate = phaseDates.newMoon
+            )
 
             val current = moshi.adapter(CurrentConditions::class.java).fromJson(cache.currentJson)
                 ?: return null
@@ -980,6 +1007,7 @@ class WeatherRepository(
                 airQuality = airQuality,
                 pollen = pollen,
                 solar = solar,
+                tomorrowSolar = tomorrowSolar,
                 lunar = lunar,
                 radarStation = cache.radarStation,
                 forecastZone = cache.forecastZone,
