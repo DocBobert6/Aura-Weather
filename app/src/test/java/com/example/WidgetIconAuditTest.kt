@@ -2,7 +2,11 @@ package com.example
 
 import com.example.data.mapper.WeatherMappers
 import com.example.domain.model.WeatherCondition
+import com.example.ui.widget.appArtwork
+import com.example.ui.widget.appIconArtworkFor
+import com.example.ui.widget.conditionToWidgetIcon
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -204,6 +208,58 @@ class WidgetIconAuditTest {
         assertEquals(
             WeatherCondition.PartlyCloudyNight,
             WeatherMappers.dailyDisplayCondition(WeatherCondition.ClearDay, 49, isDaytime = false)
+        )
+    }
+
+    // --- Build 1 (0.5.0): every mapped condition has WS4000 artwork --
+    // The mapper tests above prove which WeatherCondition a forecast
+    // text becomes; this pins that every one of those conditions then
+    // reaches a WS4000 illustrated glyph in the widget, in agreement
+    // with the app, in the bright state (widgets are static). A
+    // condition the mappers can produce but the widget cannot draw
+    // would surface here, not on Robert's home screen.
+
+    @Test
+    fun testEveryMappedConditionHasWs4000BrightStateArtwork() {
+        for (condition in WeatherCondition.entries) {
+            for (isDaytime in listOf(true, false)) {
+                val widgetIcon = conditionToWidgetIcon(condition, isDaytime)
+                val artwork = widgetIcon.appArtwork()
+                assertEquals(
+                    "$condition day=$isDaytime: widget must agree with app",
+                    appIconArtworkFor(condition, isDaytime),
+                    artwork
+                )
+                assertTrue(
+                    "$condition day=$isDaytime: bright state must be named",
+                    artwork.brightState.isNotBlank()
+                )
+                assertTrue(
+                    "$condition day=$isDaytime: bright state is the 650 ms state",
+                    artwork.brightState.contains("650 ms")
+                )
+                assertTrue(
+                    "$condition day=$isDaytime: drawable name",
+                    artwork.widgetDrawableName.startsWith("ic_widget_")
+                )
+            }
+        }
+        // The night pair stays distinct: clear night is the moon disc
+        // + stars, unknown at night is the crescent + one large star —
+        // never the same drawable for the two.
+        assertTrue(
+            conditionToWidgetIcon(WeatherCondition.ClearNight, false) !=
+                conditionToWidgetIcon(WeatherCondition.Unknown, false)
+        )
+        // Rain covers drizzle and heavy rain with the one rain glyph;
+        // snow covers sleet and freezing rain with the one snow glyph.
+        assertEquals(
+            conditionToWidgetIcon(WeatherCondition.Drizzle, true),
+            conditionToWidgetIcon(WeatherCondition.HeavyRain, true)
+        )
+        assertEquals(
+            conditionToWidgetIcon(WeatherCondition.Sleet, true),
+            conditionToWidgetIcon(WeatherCondition.FreezingRain, true)
         )
     }
 

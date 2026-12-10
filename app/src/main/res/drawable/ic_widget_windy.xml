@@ -3,13 +3,36 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Wind: the app's Material icon, verbatim (Icons.Default.Air in
-         HomeScreen.getWeatherIcon — Google Material Icons, baseline
-         theme, Apache 2.0). The widget had no wind artwork at all and
-         showed a cloud for Windy; the app shows three wavy lines, so
-         the widget now does too. White-filled so RemoteViews tints it
-         via setColorFilter. -->
+    <!-- WS4000 illustrated glyph, Build 1 (0.5.0) — Aura's own redraw in the emulator's style (chunky black outline, shaded), NOT a lift of the emulator's GIFs. Bright state of the two-state shimmer (650 ms): widgets are static (RemoteViews cannot animate), so they always show the bright state. The drawable carries its own colours — the widget render path does NOT tint it (see WidgetRemoteViews).
+         Windy: three wavy wind lines with curled ends, white with black outline (double stroke). Bright state (650 ms). -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M14.5 17c0 1.65-1.35 3-3 3s-3-1.35-3-3h2c0 .55.45 1 1 1s1-.45 1-1s-.45-1-1-1H2v-2h9.5c1.65 0 3 1.35 3 3M19 6.5C19 4.57 17.43 3 15.5 3S12 4.57 12 6.5h2c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S16.33 8 15.5 8H2v2h13.5c1.93 0 3.5-1.57 3.5-3.5m-.5 4.5H2v2h16.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5v2c1.93 0 3.5-1.57 3.5-3.5S20.43 11 18.5 11" />
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M2 8 C5 5.5 8 5.5 10.5 8 C12.5 10 15 10 16.5 8 C18 6.5 20.5 6.5 20.5 8.5 C20.5 10 19 10.8 17.8 10" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M2 8 C5 5.5 8 5.5 10.5 8 C12.5 10 15 10 16.5 8 C18 6.5 20.5 6.5 20.5 8.5 C20.5 10 19 10.8 17.8 10" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M2 13 C5 10.5 8.5 10.5 11 13 C13 15 15.5 15 17 13 C18.5 11.5 21 11.5 21 13" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M2 13 C5 10.5 8.5 10.5 11 13 C13 15 15.5 15 17 13 C18.5 11.5 21 11.5 21 13" />
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M2 18 C4.5 15.5 7.5 15.5 9.5 18 C11 20 13.5 20 15 18 C16 17 17.5 17 17.5 18.5" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M2 18 C4.5 15.5 7.5 15.5 9.5 18 C11 20 13.5 20 15 18 C16 17 17.5 17 17.5 18.5" />
 </vector>

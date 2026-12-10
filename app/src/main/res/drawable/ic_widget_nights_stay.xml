@@ -3,17 +3,21 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Moon + star: the app's Material icon, verbatim
-         (Icons.Default.NightsStay in HomeScreen.getWeatherIcon for
-         Unknown at night — Google Material Icons, baseline theme,
-         Apache 2.0). Distinct from DarkMode (ic_widget_moon): the
-         app shows a crescent + star for "Fair" at night and a plain
-         crescent for clear, so the widget needs both. White-filled
-         so RemoteViews tints it via setColorFilter. -->
+    <!-- WS4000 illustrated glyph, Build 1 (0.5.0) — Aura's own redraw in the emulator's style (chunky black outline, shaded), NOT a lift of the emulator's GIFs. Bright state of the two-state shimmer (650 ms): widgets are static (RemoteViews cannot animate), so they always show the bright state. The drawable carries its own colours — the widget render path does NOT tint it (see WidgetRemoteViews).
+         Unknown at night: crescent moon + one large star. Distinct from ic_widget_moon (full disc + three small stars). Bright state (650 ms). -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M11.1 12.08c-2.33-4.51-.5-8.48.53-10.07C6.27 2.2 1.98 6.59 1.98 12c0 .14.02.28.02.42.62-.27 1.29-.42 2-.42 1.66 0 3.18.83 4.1 2.15A4.01 4.01 0 0111 18c0 1.52-.87 2.83-2.12 3.51.98.32 2.03.5 3.11.5 3.5 0 6.58-1.8 8.37-4.52-2.36.23-6.98-.97-9.26-5.41z" />
+        android:fillColor="#FFF6BF"
+        android:fillType="evenOdd"
+        android:pathData="M 10 4.5 A 6.5 6.5 0 1 1 10 17.5 A 6.5 6.5 0 1 1 10 4.5 Z M 13 3.6 A 5.6 5.6 0 1 1 13 14.8 A 5.6 5.6 0 1 1 13 3.6 Z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M7 16h-.18C6.4 14.84 5.3 14 4 14c-1.66 0-3 1.34-3 3s1.34 3 3 3h3c1.1 0 2-.9 2-2s-.9-2-2-2z" />
+        android:strokeColor="#000000"
+        android:strokeWidth="1.1"
+        android:strokeLineJoin="round"
+        android:pathData="M 9.96 4.5 A 6.5 6.5 0 1 0 15.71 14.1 A 5.6 5.6 0 1 0 9.96 4.5 Z" />
+    <path
+        android:fillColor="#FFD600"
+        android:strokeColor="#000000"
+        android:strokeWidth="0.8"
+        android:strokeLineJoin="round"
+        android:pathData="M 18.5 14.2 L 19.17 16.33 L 21.3 17 L 19.17 17.67 L 18.5 19.8 L 17.83 17.67 L 15.7 17 L 17.83 16.33 Z" />
 </vector>

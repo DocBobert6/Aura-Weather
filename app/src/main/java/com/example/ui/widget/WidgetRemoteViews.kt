@@ -62,7 +62,17 @@ object WidgetRemoteViews {
     // The old fixed caps (180/160/320/56dp) are the DEFAULT
     // bucket's values in WidgetSizing (default*WidgetSizing()).
 
-    /** Drawable for one condition icon (the white vector icons). */
+    /**
+     * Drawable for one condition icon. Build 1 (0.5.0): the WS4000
+     * illustrated drawables carry their OWN colours (yellow sun, grey
+     * cloud, blue rain, black outlines) — the render path does NOT
+     * tint them. The 0.4.3 path tinted white artwork monochrome
+     * (yellow sun, white everything else) with a colour filter; a
+     * tint would flatten the illustrated art to one colour and
+     * destroy the black outline, so the tint is gone (see
+     * WidgetWs4000ArtworkTest, which pins no tint call remains
+     * in this file).
+     */
     internal fun conditionIconRes(icon: WidgetConditionIcon): Int = when (icon) {
         WidgetConditionIcon.Sunny -> R.drawable.ic_widget_sunny
         WidgetConditionIcon.Moon -> R.drawable.ic_widget_moon
@@ -79,27 +89,26 @@ object WidgetRemoteViews {
 
     /**
      * Render one condition icon drawable to a bitmap of [sizePx] x
-     * [sizePx], tinted [tintColor]. The strip's icon views are
-     * wrap_content, so the bitmap's pixel size IS the displayed
-     * size — this is what lets the strip icons scale on every API
-     * level (minSdk 24), where setViewLayoutWidth needs API 31+.
-     * [bottomPaddingPx] adds transparent rows below the icon
-     * (0.4.3, audit #4 item C: the strip's icon/temp gap — a
-     * RemoteViews margin needs API 31+, so the gap rides in the
-     * bitmap instead and works on every API level). The drawable
-     * stays top-aligned at [sizePx] x [sizePx]; only the bitmap
-     * grows. Never throws: null falls back to the old resource path.
+     * [sizePx]. The strip's icon views are wrap_content, so the
+     * bitmap's pixel size IS the displayed size — this is what lets
+     * the strip icons scale on every API level (minSdk 24), where
+     * setViewLayoutWidth needs API 31+. [bottomPaddingPx] adds
+     * transparent rows below the icon (0.4.3, audit #4 item C: the
+     * strip's icon/temp gap — a RemoteViews margin needs API 31+, so
+     * the gap rides in the bitmap instead and works on every API
+     * level). The drawable stays top-aligned at [sizePx] x [sizePx];
+     * only the bitmap grows. The drawable is drawn UNTINTED — the
+     * WS4000 glyphs carry their own colours. Never throws: null falls
+     * back to the old resource path.
      */
     private fun renderIconBitmap(
         context: Context,
         resId: Int,
-        tintColor: Int,
         sizePx: Int,
         bottomPaddingPx: Int = 0
     ): Bitmap? {
         return runCatching {
             val drawable = context.getDrawable(resId)?.mutate() ?: return null
-            drawable.setTint(tintColor)
             drawable.setBounds(0, 0, sizePx, sizePx)
             val bitmap = Bitmap.createBitmap(
                 sizePx, sizePx + bottomPaddingPx, Bitmap.Config.ARGB_8888
@@ -108,11 +117,6 @@ object WidgetRemoteViews {
             bitmap
         }.getOrNull()
     }
-
-    /** Tint for one condition icon: yellow sun, white for everything else. */
-    internal fun conditionIconTintRes(icon: WidgetConditionIcon): Int =
-        if (icon == WidgetConditionIcon.Sunny) R.color.retro_yellow
-        else R.color.retro_text_primary
 
     private fun openAppPendingIntent(context: Context): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
@@ -248,12 +252,6 @@ object WidgetRemoteViews {
         val display = state.toDisplay()
         val icon = conditionToWidgetIcon(state.condition, state.isDaytime)
         views.setImageViewResource(R.id.widget_main_icon, conditionIconRes(icon))
-        // RemoteViews has no tint setter: setColorFilter(int) via setInt.
-        views.setInt(
-            R.id.widget_main_icon,
-            "setColorFilter",
-            context.getColor(conditionIconTintRes(icon))
-        )
         views.setContentDescription(R.id.widget_main_icon, display.conditionText)
         // Size-aware icon (0.4.2): the main layout is owned by the
         // dead-band work, so the icon moves via setViewLayoutWidth /
@@ -364,7 +362,6 @@ object WidgetRemoteViews {
                 val iconBitmap = renderIconBitmap(
                     context,
                     conditionIconRes(icon),
-                    context.getColor(conditionIconTintRes(icon)),
                     iconPx,
                     iconTempGapPx
                 )
@@ -372,11 +369,6 @@ object WidgetRemoteViews {
                     views.setImageViewBitmap(column.icon, iconBitmap)
                 } else {
                     views.setImageViewResource(column.icon, conditionIconRes(icon))
-                    views.setInt(
-                        column.icon,
-                        "setColorFilter",
-                        context.getColor(conditionIconTintRes(icon))
-                    )
                 }
                 views.setContentDescription(column.icon, point.condition.displayName)
                 setBitmapText(

@@ -80,38 +80,38 @@ class WidgetAppIconArtworkTest {
         // Explicit table: every WeatherCondition, day and night — the
         // same branches as getWeatherIcon in HomeScreen.kt.
         val expected = listOf(
-            Triple(WeatherCondition.ClearDay, true, AppIconArtwork.WbSunny),
-            Triple(WeatherCondition.ClearDay, false, AppIconArtwork.DarkMode),
-            Triple(WeatherCondition.ClearNight, true, AppIconArtwork.DarkMode),
-            Triple(WeatherCondition.ClearNight, false, AppIconArtwork.DarkMode),
-            Triple(WeatherCondition.PartlyCloudyDay, true, AppIconArtwork.PartlyCloudyDay),
-            Triple(WeatherCondition.PartlyCloudyDay, false, AppIconArtwork.PartlyCloudyNight),
-            Triple(WeatherCondition.PartlyCloudyNight, true, AppIconArtwork.PartlyCloudyDay),
-            Triple(WeatherCondition.PartlyCloudyNight, false, AppIconArtwork.PartlyCloudyNight),
-            Triple(WeatherCondition.Cloudy, true, AppIconArtwork.Cloud),
-            Triple(WeatherCondition.Cloudy, false, AppIconArtwork.Cloud),
-            Triple(WeatherCondition.Fog, true, AppIconArtwork.Fog),
-            Triple(WeatherCondition.Fog, false, AppIconArtwork.Fog),
-            Triple(WeatherCondition.Haze, true, AppIconArtwork.Fog),
-            Triple(WeatherCondition.Haze, false, AppIconArtwork.Fog),
-            Triple(WeatherCondition.Drizzle, true, AppIconArtwork.WaterDrop),
-            Triple(WeatherCondition.Drizzle, false, AppIconArtwork.WaterDrop),
-            Triple(WeatherCondition.Rain, true, AppIconArtwork.WaterDrop),
-            Triple(WeatherCondition.Rain, false, AppIconArtwork.WaterDrop),
-            Triple(WeatherCondition.HeavyRain, true, AppIconArtwork.WaterDrop),
-            Triple(WeatherCondition.HeavyRain, false, AppIconArtwork.WaterDrop),
-            Triple(WeatherCondition.Thunderstorm, true, AppIconArtwork.Thunderstorm),
-            Triple(WeatherCondition.Thunderstorm, false, AppIconArtwork.Thunderstorm),
-            Triple(WeatherCondition.Snow, true, AppIconArtwork.AcUnit),
-            Triple(WeatherCondition.Snow, false, AppIconArtwork.AcUnit),
-            Triple(WeatherCondition.Sleet, true, AppIconArtwork.AcUnit),
-            Triple(WeatherCondition.Sleet, false, AppIconArtwork.AcUnit),
-            Triple(WeatherCondition.FreezingRain, true, AppIconArtwork.AcUnit),
-            Triple(WeatherCondition.FreezingRain, false, AppIconArtwork.AcUnit),
-            Triple(WeatherCondition.Windy, true, AppIconArtwork.Air),
-            Triple(WeatherCondition.Windy, false, AppIconArtwork.Air),
-            Triple(WeatherCondition.Unknown, true, AppIconArtwork.WbSunny),
-            Triple(WeatherCondition.Unknown, false, AppIconArtwork.NightsStay)
+            Triple(WeatherCondition.ClearDay, true, AppIconArtwork.Ws4000Sun),
+            Triple(WeatherCondition.ClearDay, false, AppIconArtwork.Ws4000Moon),
+            Triple(WeatherCondition.ClearNight, true, AppIconArtwork.Ws4000Moon),
+            Triple(WeatherCondition.ClearNight, false, AppIconArtwork.Ws4000Moon),
+            Triple(WeatherCondition.PartlyCloudyDay, true, AppIconArtwork.Ws4000PartlyDay),
+            Triple(WeatherCondition.PartlyCloudyDay, false, AppIconArtwork.Ws4000PartlyNight),
+            Triple(WeatherCondition.PartlyCloudyNight, true, AppIconArtwork.Ws4000PartlyDay),
+            Triple(WeatherCondition.PartlyCloudyNight, false, AppIconArtwork.Ws4000PartlyNight),
+            Triple(WeatherCondition.Cloudy, true, AppIconArtwork.Ws4000Cloud),
+            Triple(WeatherCondition.Cloudy, false, AppIconArtwork.Ws4000Cloud),
+            Triple(WeatherCondition.Fog, true, AppIconArtwork.Ws4000Fog),
+            Triple(WeatherCondition.Fog, false, AppIconArtwork.Ws4000Fog),
+            Triple(WeatherCondition.Haze, true, AppIconArtwork.Ws4000Fog),
+            Triple(WeatherCondition.Haze, false, AppIconArtwork.Ws4000Fog),
+            Triple(WeatherCondition.Drizzle, true, AppIconArtwork.Ws4000Rain),
+            Triple(WeatherCondition.Drizzle, false, AppIconArtwork.Ws4000Rain),
+            Triple(WeatherCondition.Rain, true, AppIconArtwork.Ws4000Rain),
+            Triple(WeatherCondition.Rain, false, AppIconArtwork.Ws4000Rain),
+            Triple(WeatherCondition.HeavyRain, true, AppIconArtwork.Ws4000Rain),
+            Triple(WeatherCondition.HeavyRain, false, AppIconArtwork.Ws4000Rain),
+            Triple(WeatherCondition.Thunderstorm, true, AppIconArtwork.Ws4000Storm),
+            Triple(WeatherCondition.Thunderstorm, false, AppIconArtwork.Ws4000Storm),
+            Triple(WeatherCondition.Snow, true, AppIconArtwork.Ws4000Snow),
+            Triple(WeatherCondition.Snow, false, AppIconArtwork.Ws4000Snow),
+            Triple(WeatherCondition.Sleet, true, AppIconArtwork.Ws4000Snow),
+            Triple(WeatherCondition.Sleet, false, AppIconArtwork.Ws4000Snow),
+            Triple(WeatherCondition.FreezingRain, true, AppIconArtwork.Ws4000Snow),
+            Triple(WeatherCondition.FreezingRain, false, AppIconArtwork.Ws4000Snow),
+            Triple(WeatherCondition.Windy, true, AppIconArtwork.Ws4000Wind),
+            Triple(WeatherCondition.Windy, false, AppIconArtwork.Ws4000Wind),
+            Triple(WeatherCondition.Unknown, true, AppIconArtwork.Ws4000Sun),
+            Triple(WeatherCondition.Unknown, false, AppIconArtwork.Ws4000NightsStay)
         )
         assertEquals(WeatherCondition.entries.size * 2, expected.size)
         for ((condition, isDaytime, artwork) in expected) {
@@ -189,21 +189,41 @@ class WidgetAppIconArtworkTest {
     }
 
     @Test
-    fun testEveryWidgetDrawableIsWhiteFilledSoTintingWorks() {
-        // The render pipeline tints white artwork (yellow sun, white
-        // everything else) via setColorFilter / setTint — a drawable
-        // with a baked-in colour would tint wrong. Every fill and
-        // stroke colour in the widget icon drawables must be white.
+    fun testEveryWidgetDrawableCarriesWs4000Colours() {
+        // Build 1: the drawables carry their OWN colours — the render
+        // path no longer tints (see WidgetRemoteViews), so the old
+        // all-white rule is inverted. Every fill and stroke colour
+        // must be in the WS4000 palette, every drawable must have the
+        // chunky black outline, and every drawable except the wind
+        // lines must carry a non-white illustration colour (yellow
+        // sun, grey cloud, blue rain). The wind glyph is white lines
+        // with a black outline by design — its illustrated
+        // construction is the double stroke (black under-stroke for
+        // the outline, white over-stroke for the line itself).
+        val palette = setOf(
+            "#000000", "#FFD600", "#FFF176", "#FFF6BF", "#EAD98C",
+            "#C9CDD3", "#9AA0A6", "#FFFFFF", "#5B9BD5", "#E8E8E8"
+        )
         for (artwork in AppIconArtwork.entries) {
             val xml = drawableXml(artwork)
             val fills = Regex("android:fillColor=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.toList()
-            assertTrue("${artwork.widgetDrawableName}: no fill path", fills.isNotEmpty())
-            for (fill in fills) {
-                assertEquals("${artwork.widgetDrawableName}: fill must be white", "#FFFFFF", fill)
-            }
             val strokes = Regex("android:strokeColor=\"([^\"]+)\"").findAll(xml).map { it.groupValues[1] }.toList()
-            for (stroke in strokes) {
-                assertEquals("${artwork.widgetDrawableName}: stroke must be white", "#FFFFFF", stroke)
+            if (artwork != AppIconArtwork.Ws4000Wind) {
+                assertTrue("${artwork.widgetDrawableName}: no fill path", fills.isNotEmpty())
+            }
+            assertTrue("${artwork.widgetDrawableName}: no stroke path", strokes.isNotEmpty())
+            for (colour in fills + strokes) {
+                assertTrue("${artwork.widgetDrawableName}: $colour not in WS4000 palette", colour in palette)
+            }
+            assertTrue("${artwork.widgetDrawableName}: black outline", strokes.contains("#000000"))
+            if (artwork == AppIconArtwork.Ws4000Wind) {
+                assertTrue("windy: black under-stroke", xml.contains("android:strokeWidth=\"3\""))
+                assertTrue("windy: white over-stroke", xml.contains("android:strokeWidth=\"1.5\""))
+            } else {
+                assertTrue(
+                    "${artwork.widgetDrawableName}: illustrated colour, not monochrome",
+                    (fills + strokes).any { it != "#FFFFFF" && it != "#000000" }
+                )
             }
         }
     }

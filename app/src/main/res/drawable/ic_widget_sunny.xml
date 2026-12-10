@@ -3,14 +3,20 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Sun: the app's Material icon, verbatim (Icons.Default.WbSunny
-         in HomeScreen.getWeatherIcon — Google Material Icons, baseline
-         theme, Apache 2.0). The old drawable was a simplified disc +
-         8 rays; this is the exact Material geometry (disc + 8 ray
-         blocks in one fill path), so the widget draws the same sun
-         the app draws. White-filled so RemoteViews tints it via
-         setColorFilter (yellow, see conditionIconTintRes). -->
+    <!-- WS4000 illustrated glyph, Build 1 (0.5.0) — Aura's own redraw in the emulator's style (chunky black outline, shaded), NOT a lift of the emulator's GIFs. Bright state of the two-state shimmer (650 ms): widgets are static (RemoteViews cannot animate), so they always show the bright state. The drawable carries its own colours — the widget render path does NOT tint it (see WidgetRemoteViews).
+         Clear day: rayed sun, bright state (650 ms). Triangular rays, yellow disc with pale highlight, chunky black outline. -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="m6.76 4.84l-1.8-1.79l-1.41 1.41l1.79 1.79zM4 10.5H1v2h3zm9-9.95h-2V3.5h2zm7.45 3.91l-1.41-1.41l-1.79 1.79l1.41 1.41zm-3.21 13.7l1.79 1.8l1.41-1.41l-1.8-1.79zM20 10.5v2h3v-2zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6s6-2.69 6-6s-2.69-6-6-6m-1 16.95h2V19.5h-2zm-7.45-3.91l1.41 1.41l1.79-1.8l-1.41-1.41z" />
+        android:fillColor="#FFD600"
+        android:strokeColor="#000000"
+        android:strokeWidth="1"
+        android:strokeLineJoin="round"
+        android:pathData="M 12 1.5 L 13.5 5.4 L 10.5 5.4 Z M 19.42 4.58 L 17.73 8.39 L 15.61 6.27 Z M 22.5 12 L 18.6 13.5 L 18.6 10.5 Z M 19.42 19.42 L 15.61 17.73 L 17.73 15.61 Z M 12 22.5 L 10.5 18.6 L 13.5 18.6 Z M 4.58 19.42 L 6.27 15.61 L 8.39 17.73 Z M 1.5 12 L 5.4 10.5 L 5.4 13.5 Z M 4.58 4.58 L 8.39 6.27 L 6.27 8.39 Z" />
+    <path
+        android:fillColor="#FFD600"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.2"
+        android:pathData="M 12 6.4 A 5.6 5.6 0 1 1 12 17.6 A 5.6 5.6 0 1 1 12 6.4 Z" />
+    <path
+        android:fillColor="#FFF176"
+        android:pathData="M 10 8.5 A 2.2 1.5 0 1 1 10 11.5 A 2.2 1.5 0 1 1 10 8.5 Z" />
 </vector>

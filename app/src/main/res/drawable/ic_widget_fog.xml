@@ -3,20 +3,33 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Fog: cloud shifted up + three horizontal lines beneath (widget-audit
-         item 7c). The cloud is the three-disc construction (this file's
-         fill path), shifted up 3.5 from where the old plain-cloud
-         drawable drew it; the lines are round-capped strokes, 1.6 wide.
-         This geometry is exactly the app's FogIcon (HomeScreen.kt) —
-         the app's custom vector was built from it — so app and widget
-         agree. White-filled / white-stroked so RemoteViews tints it via
-         setColorFilter. Fog must never render as the plain overcast cloud. -->
+    <!-- WS4000 illustrated glyph, Build 1 (0.5.0) — Aura's own redraw in the emulator's style (chunky black outline, shaded), NOT a lift of the emulator's GIFs. Bright state of the two-state shimmer (650 ms): widgets are static (RemoteViews cannot animate), so they always show the bright state. The drawable carries its own colours — the widget render path does NOT tint it (see WidgetRemoteViews).
+         Fog / haze: small grey cloud shifted up + three ground lines. Bright state (650 ms). Never the plain overcast cloud. -->
+    <path
+        android:fillColor="#C9CDD3"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.1"
+        android:strokeLineJoin="round"
+        android:pathData="M 4.5 14 L 4.5 9.5 A 3.5 3.5 0 0 1 9.01 6.15 A 4.5 4.5 0 1 1 17.97 7.04 A 3 3 0 0 1 20.5 10 L 20.5 14 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M8 6.5 A3.5 3.5 0 1 1 8 13.5 A3.5 3.5 0 1 1 8 6.5 Z M13.5 3.5 A4.5 4.5 0 1 1 13.5 12.5 A4.5 4.5 0 1 1 13.5 3.5 Z M17.5 8 A3 3 0 1 1 17.5 14 A3 3 0 1 1 17.5 8 Z M5 10.5 L19 10.5 L19 15 L5 15 Z" />
+        android:pathData="M 9.5 6.8 A 1.8 1 0 1 1 9.5 8.8 A 1.8 1 0 1 1 9.5 6.8 Z" />
     <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.6"
-        android:strokeLineCap="round"
-        android:pathData="M5 17.5 L19 17.5 M7 20 L17 20 M9 22.5 L15 22.5" />
+        android:fillColor="#E8E8E8"
+        android:strokeColor="#000000"
+        android:strokeWidth="0.7"
+        android:strokeLineJoin="round"
+        android:pathData="M 5.75 16.5 L 18.25 16.5 A 0.75 0.75 0 0 1 19 17.25 L 19 17.25 A 0.75 0.75 0 0 1 18.25 18 L 5.75 18 A 0.75 0.75 0 0 1 5 17.25 L 5 17.25 A 0.75 0.75 0 0 1 5.75 16.5 Z" />
+    <path
+        android:fillColor="#E8E8E8"
+        android:strokeColor="#000000"
+        android:strokeWidth="0.7"
+        android:strokeLineJoin="round"
+        android:pathData="M 7.75 19 L 16.25 19 A 0.75 0.75 0 0 1 17 19.75 L 17 19.75 A 0.75 0.75 0 0 1 16.25 20.5 L 7.75 20.5 A 0.75 0.75 0 0 1 7 19.75 L 7 19.75 A 0.75 0.75 0 0 1 7.75 19 Z" />
+    <path
+        android:fillColor="#E8E8E8"
+        android:strokeColor="#000000"
+        android:strokeWidth="0.7"
+        android:strokeLineJoin="round"
+        android:pathData="M 9.75 21.5 L 14.25 21.5 A 0.75 0.75 0 0 1 15 22.25 L 15 22.25 A 0.75 0.75 0 0 1 14.25 23 L 9.75 23 A 0.75 0.75 0 0 1 9 22.25 L 9 22.25 A 0.75 0.75 0 0 1 9.75 21.5 Z" />
 </vector>
