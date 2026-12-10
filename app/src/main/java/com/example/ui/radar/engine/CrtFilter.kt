@@ -55,11 +55,16 @@ import kotlin.math.sqrt
  *   strength and would moire at this pitch.) OFF (0.0) on the
  *   app-wide and text-dense tunings since Build 4 — the grille +
  *   scanlines crossed into a visible mesh on app screens.
- * - Phosphor tint: warm white 0xFFFFF3D6 at 0.05 alpha — a whisper of
- *   warm glass over the whole map, stronger than 0.5.3's 0.03: the
- *   warmth was too weak to register on device.
+ * - Phosphor tint: warm white 0xFFFFF3D6 at 0.03 alpha — a whisper of
+ *   warm glass over the whole map. The radar tint stays 0.03: the
+ *   number is shared with the radar widget bake
+ *   ([RadarWidgetCompositor] draws the in-app tint and vignette
+ *   unchanged), and the widget bake stays unchanged in this build —
+ *   so the radar tint and vignette are frozen, and the strengthening
+ *   lands on the app-wide / text-dense tunings instead (0.025 /
+ *   0.02), under the radar ceiling.
  * - Vignette: transparent until 55% of the way from centre to corner,
- *   ramping to 0.32 black at the corner ([vignetteAlphaAt] defines the
+ *   ramping to 0.28 black at the corner ([vignetteAlphaAt] defines the
  *   ramp; [vignetteStops] is the gradient-stop table the layer draws).
  *   The gradient radius is the FULL centre-to-corner distance, so the
  *   stop fractions are centre-to-corner fractions. (The first version
@@ -114,9 +119,9 @@ object CrtFilter {
 
     /** Warm phosphor glass, ARGB. */
     const val PHOSPHOR_TINT_ARGB = 0xFFFFF3D6L
-    const val PHOSPHOR_TINT_ALPHA = 0.05f
+    const val PHOSPHOR_TINT_ALPHA = 0.03f
 
-    const val VIGNETTE_EDGE_ALPHA = 0.32f
+    const val VIGNETTE_EDGE_ALPHA = 0.28f
 
     /** Vignette stays transparent inside this fraction of the centre-to-corner distance. */
     const val VIGNETTE_INNER_FRACTION = 0.55f
@@ -172,21 +177,22 @@ object CrtFilter {
 
     /**
      * Radar tuning — the existing numbers, pinned: scanlines 0.10,
-     * grille 0.03, tint 0.05, vignette 0.32 edge. The grille is
-     * UNCHANGED from 0.5.3 (it did not read as a grid on the radar
-     * in the device screenshots); the tint and vignette are
-     * strengthened with the rest of the treatment (0.03 -> 0.05,
-     * 0.28 -> 0.32 — the soft elements were too weak to register).
-     * Identical to the legacy top-level constants above; the tests
-     * assert both, so a tune to the app-wide numbers cannot silently
-     * move the radar. Pixel pass is lighter than app-wide so small
-     * map labels stay legible: blur 0.75dp, glow 0.10 at a 6dp halo.
+     * grille 0.03, tint 0.03, vignette 0.28 edge. The mask numbers
+     * are UNCHANGED from 0.5.3: the tint and vignette are shared
+     * with the radar widget bake (the compositor draws the in-app
+     * numbers unchanged), and the widget bake stays unchanged in
+     * this build — so the radar mask is frozen and the strengthening
+     * lands on the app-wide / text-dense tunings instead. Identical
+     * to the legacy top-level constants above; the tests assert
+     * both, so a tune to the app-wide numbers cannot silently move
+     * the radar. Pixel pass is lighter than app-wide so small map
+     * labels stay legible: blur 0.75dp, glow 0.10 at a 6dp halo.
      */
     val RADAR_STRENGTH = CrtStrength(
         scanlineAlpha = 0.10f,
         grilleAlpha = 0.03f,
-        tintAlpha = 0.05f,
-        vignetteEdgeAlpha = 0.32f,
+        tintAlpha = 0.03f,
+        vignetteEdgeAlpha = 0.28f,
         grainAlpha = 0.02f,
         fringeMaxDp = 1.0f,
         fringeAlpha = 0.05f,
@@ -200,15 +206,17 @@ object CrtFilter {
      * is OFF (0.0) since Build 4 — grille + scanlines crossed into
      * a visible mesh on app screens (device verdict 0.5.3). The
      * scanline wave, tint and vignette are all strengthened so the
-     * soft tube elements actually read (0.06 -> 0.09, 0.02 -> 0.04,
-     * 0.20 -> 0.28). Pixel pass runs strongest here — the content is
-     * large enough to take it: blur 1.0dp, glow 0.12 at an 8dp halo.
+     * soft tube elements actually read (0.06 -> 0.09, 0.02 -> 0.025,
+     * 0.20 -> 0.24), staying under the radar ceiling — the radar
+     * numbers are shared with the widget bake and frozen. Pixel pass
+     * runs strongest here — the content is large enough to take it:
+     * blur 1.0dp, glow 0.12 at an 8dp halo.
      */
     val APP_WIDE_STRENGTH = CrtStrength(
         scanlineAlpha = 0.09f,
         grilleAlpha = 0.0f,
-        tintAlpha = 0.04f,
-        vignetteEdgeAlpha = 0.28f,
+        tintAlpha = 0.025f,
+        vignetteEdgeAlpha = 0.24f,
         grainAlpha = 0.015f,
         fringeMaxDp = 0.75f,
         fringeAlpha = 0.04f,
@@ -223,15 +231,15 @@ object CrtFilter {
      * Star4000 text stays legible with no shimmer against the
      * scanlines. Grille OFF (0.0) like app-wide. Scanlines, tint
      * and vignette strengthened with the rest of the treatment
-     * (0.04 -> 0.06, 0.015 -> 0.025, 0.14 -> 0.20) but still the
+     * (0.04 -> 0.06, 0.015 -> 0.02, 0.14 -> 0.18) but still the
      * lightest; pixel pass lightest too (blur 0.5dp, glow 0.06 at
      * a 6dp halo).
      */
     val TEXT_DENSE_STRENGTH = CrtStrength(
         scanlineAlpha = 0.06f,
         grilleAlpha = 0.0f,
-        tintAlpha = 0.025f,
-        vignetteEdgeAlpha = 0.20f,
+        tintAlpha = 0.02f,
+        vignetteEdgeAlpha = 0.18f,
         grainAlpha = 0.01f,
         fringeMaxDp = 0.5f,
         fringeAlpha = 0.03f,

@@ -199,7 +199,7 @@ fun RadarEngineScreen(
 
         // 90s CRT filter, radar variant (Build 3): the app-wide chain
         // at the radar's existing tuning (scanlines 0.10, grille 0.03,
-        // tint 0.05, vignette 0.32 edge) plus the soft sinusoidal
+        // tint 0.03, vignette 0.28 edge) plus the soft sinusoidal
         // scanlines, animated grain and edge fringing — the whole map
         // gets the treatment, the chrome below stays crisp above it.
         // Screen-space, so it covers the whole map on pan and zoom;

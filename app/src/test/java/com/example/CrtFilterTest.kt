@@ -39,15 +39,15 @@ class CrtFilterTest {
     }
 
     @Test
-    fun `vignette peaks at 0_32 black at the corners`() {
-        assertEquals(0.32f, CrtFilter.VIGNETTE_EDGE_ALPHA, 0f)
+    fun `vignette peaks at 0_28 black at the corners`() {
+        assertEquals(0.28f, CrtFilter.VIGNETTE_EDGE_ALPHA, 0f)
         assertEquals(0.55f, CrtFilter.VIGNETTE_INNER_FRACTION, 0f)
     }
 
     @Test
-    fun `phosphor tint is a warm white at 0_05 alpha`() {
+    fun `phosphor tint is a warm white at 0_03 alpha`() {
         assertEquals(0xFFFFF3D6L, CrtFilter.PHOSPHOR_TINT_ARGB)
-        assertEquals(0.05f, CrtFilter.PHOSPHOR_TINT_ALPHA, 0f)
+        assertEquals(0.03f, CrtFilter.PHOSPHOR_TINT_ALPHA, 0f)
     }
 
     @Test
@@ -73,11 +73,11 @@ class CrtFilterTest {
     fun `vignette is transparent inside the inner fraction and full at the corner`() {
         assertEquals(0f, CrtFilter.vignetteAlphaAt(0f), 0f)
         assertEquals(0f, CrtFilter.vignetteAlphaAt(0.55f), 0f)
-        assertEquals(0.32f, CrtFilter.vignetteAlphaAt(1f), 0.001f)
+        assertEquals(0.28f, CrtFilter.vignetteAlphaAt(1f), 0.001f)
         // Halfway through the ramp: half the edge alpha.
-        assertEquals(0.16f, CrtFilter.vignetteAlphaAt(0.775f), 0.001f)
+        assertEquals(0.14f, CrtFilter.vignetteAlphaAt(0.775f), 0.001f)
         // Past the corner clamps at the edge alpha.
-        assertEquals(0.32f, CrtFilter.vignetteAlphaAt(1.5f), 0.001f)
+        assertEquals(0.28f, CrtFilter.vignetteAlphaAt(1.5f), 0.001f)
     }
 
     @Test
@@ -85,7 +85,7 @@ class CrtFilterTest {
         // The layer draws these stops on a gradient whose radius is
         // the full centre-to-corner distance, so the fractions ARE
         // centre-to-corner fractions: transparent until 55%, then a
-        // straight ramp to 0.32 at the corner.
+        // straight ramp to 0.28 at the corner.
         val stops = CrtFilter.vignetteStops()
         assertEquals(4, stops.size)
         assertEquals(0f, stops[0].first, 0f)
@@ -93,9 +93,9 @@ class CrtFilterTest {
         assertEquals(0.55f, stops[1].first, 0f)
         assertEquals(0f, stops[1].second, 0f)
         assertEquals(0.775f, stops[2].first, 0.001f)
-        assertEquals(0.16f, stops[2].second, 0.001f)
+        assertEquals(0.14f, stops[2].second, 0.001f)
         assertEquals(1f, stops[3].first, 0f)
-        assertEquals(0.32f, stops[3].second, 0.001f)
+        assertEquals(0.28f, stops[3].second, 0.001f)
         // Every stop matches the helper, so the drawn gradient and the
         // documented ramp can never drift apart.
         stops.forEach { (fraction, alpha) ->
@@ -128,15 +128,16 @@ class CrtFilterTest {
 
     @Test
     fun `radar strength is the existing tuning pinned`() {
-        // scanlines 0.10, grille 0.03, tint 0.05, vignette 0.32 edge.
-        // The grille is unchanged from 0.5.3; the tint and vignette
-        // were strengthened in Build 4 with the rest of the
-        // treatment (0.03 -> 0.05, 0.28 -> 0.32).
+        // scanlines 0.10, grille 0.03, tint 0.03, vignette 0.28 edge.
+        // The mask numbers are UNCHANGED from 0.5.3: the tint and
+        // vignette are shared with the radar widget bake (the
+        // compositor draws the in-app numbers unchanged), and the
+        // widget bake stays unchanged in Build 4.
         val radar = CrtFilter.RADAR_STRENGTH
         assertEquals(0.10f, radar.scanlineAlpha, 0f)
         assertEquals(0.03f, radar.grilleAlpha, 0f)
-        assertEquals(0.05f, radar.tintAlpha, 0f)
-        assertEquals(0.32f, radar.vignetteEdgeAlpha, 0f)
+        assertEquals(0.03f, radar.tintAlpha, 0f)
+        assertEquals(0.28f, radar.vignetteEdgeAlpha, 0f)
         assertEquals(0.02f, radar.grainAlpha, 0f)
         assertEquals(1.0f, radar.fringeMaxDp, 0f)
         assertEquals(0.05f, radar.fringeAlpha, 0f)
@@ -151,8 +152,8 @@ class CrtFilterTest {
         val appWide = CrtFilter.APP_WIDE_STRENGTH
         assertEquals(0.09f, appWide.scanlineAlpha, 0f)
         assertEquals(0.0f, appWide.grilleAlpha, 0f)
-        assertEquals(0.04f, appWide.tintAlpha, 0f)
-        assertEquals(0.28f, appWide.vignetteEdgeAlpha, 0f)
+        assertEquals(0.025f, appWide.tintAlpha, 0f)
+        assertEquals(0.24f, appWide.vignetteEdgeAlpha, 0f)
         assertEquals(0.015f, appWide.grainAlpha, 0f)
         assertEquals(0.75f, appWide.fringeMaxDp, 0f)
         assertEquals(0.04f, appWide.fringeAlpha, 0f)
@@ -182,8 +183,8 @@ class CrtFilterTest {
         val dense = CrtFilter.TEXT_DENSE_STRENGTH
         assertEquals(0.06f, dense.scanlineAlpha, 0f)
         assertEquals(0.0f, dense.grilleAlpha, 0f)
-        assertEquals(0.025f, dense.tintAlpha, 0f)
-        assertEquals(0.20f, dense.vignetteEdgeAlpha, 0f)
+        assertEquals(0.02f, dense.tintAlpha, 0f)
+        assertEquals(0.18f, dense.vignetteEdgeAlpha, 0f)
         assertEquals(0.01f, dense.grainAlpha, 0f)
         assertEquals(0.5f, dense.fringeMaxDp, 0f)
         assertEquals(0.03f, dense.fringeAlpha, 0f)
@@ -442,17 +443,17 @@ class CrtFilterTest {
     fun `vignette is stronger at radar tuning and lighter app-wide`() {
         // The legacy no-arg helpers still return the radar ramp.
         assertEquals(0f, CrtFilter.vignetteAlphaAt(0.55f), 0f)
-        assertEquals(0.32f, CrtFilter.vignetteAlphaAt(1f), 0.001f)
-        assertEquals(0.16f, CrtFilter.vignetteAlphaAt(0.775f), 0.001f)
+        assertEquals(0.28f, CrtFilter.vignetteAlphaAt(1f), 0.001f)
+        assertEquals(0.14f, CrtFilter.vignetteAlphaAt(0.775f), 0.001f)
         assertEquals(CrtFilter.vignetteStops(), CrtFilter.vignetteStops(CrtFilter.RADAR_STRENGTH))
         // The same ramp shape at the lighter app-wide / text-dense edges.
-        assertEquals(0.28f, CrtFilter.vignetteAlphaAt(1f, CrtFilter.APP_WIDE_STRENGTH), 0.001f)
-        assertEquals(0.14f, CrtFilter.vignetteAlphaAt(0.775f, CrtFilter.APP_WIDE_STRENGTH), 0.001f)
-        assertEquals(0.20f, CrtFilter.vignetteAlphaAt(1f, CrtFilter.TEXT_DENSE_STRENGTH), 0.001f)
+        assertEquals(0.24f, CrtFilter.vignetteAlphaAt(1f, CrtFilter.APP_WIDE_STRENGTH), 0.001f)
+        assertEquals(0.12f, CrtFilter.vignetteAlphaAt(0.775f, CrtFilter.APP_WIDE_STRENGTH), 0.001f)
+        assertEquals(0.18f, CrtFilter.vignetteAlphaAt(1f, CrtFilter.TEXT_DENSE_STRENGTH), 0.001f)
         assertEquals(0f, CrtFilter.vignetteAlphaAt(0.55f, CrtFilter.APP_WIDE_STRENGTH), 0f)
         val stops = CrtFilter.vignetteStops(CrtFilter.APP_WIDE_STRENGTH)
-        assertEquals(0.28f, stops[3].second, 0.001f)
-        assertEquals(0.14f, stops[2].second, 0.001f)
+        assertEquals(0.24f, stops[3].second, 0.001f)
+        assertEquals(0.12f, stops[2].second, 0.001f)
     }
 
     // ---- Build 4 (v0.5.4): no grid, blur, thresholded bloom ----
