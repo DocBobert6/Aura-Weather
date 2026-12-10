@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WbSunny
 import com.example.core.UnitFormatter
 import com.example.data.geocoding.PlaceSearchResult
+import com.example.ui.designsystem.RetroShapes
 import com.example.ui.radar.engine.CrtAppWideOverlay
 import com.example.ui.radar.engine.CrtFilter
 import java.time.ZoneId
