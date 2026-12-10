@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.NightsStay
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +39,7 @@ import com.example.ui.designsystem.AuraColors
 import com.example.ui.designsystem.RetroPanel
 import com.example.ui.designsystem.RetroShapes
 import com.example.ui.designsystem.RetroTokens
+import com.example.ui.home.Ws4000SunIcon
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -159,7 +159,8 @@ fun SunMoonScreen(
             ) {
                 TwilightCard(
                     title = "Golden Hour",
-                    icon = Icons.Default.WbSunny,
+                    icon = Ws4000SunIcon,
+                    rawColors = true,
                     accentColor = RetroTokens.Yellow,
                     morning = formatRange(solar?.goldenHourMorningStart, solar?.goldenHourMorningEnd, timeFormatter),
                     evening = formatRange(solar?.goldenHourEveningStart, solar?.goldenHourEveningEnd, timeFormatter),
@@ -343,7 +344,11 @@ private fun TwilightCard(
     accentColor: Color,
     morning: String,
     evening: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // True when the icon carries its own baked colours (the WS4000
+    // sun): draw it untinted, so the yellow disc and black outline
+    // survive. Material icons still take the accent tint.
+    rawColors: Boolean = false
 ) {
     RetroPanel(shape = RetroShapes.medium, modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -351,7 +356,7 @@ private fun TwilightCard(
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = accentColor,
+                    tint = if (rawColors) Color.Unspecified else accentColor,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))

@@ -259,11 +259,11 @@ private fun RegionalCityLabel(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = getWeatherIcon(point.condition, point.isDaytime),
-                contentDescription = point.condition.displayName,
-                tint = RetroTokens.Yellow,
-                modifier = Modifier.size(16.dp)
+            Ws4000WeatherIcon(
+                condition = point.condition,
+                isDaytime = point.isDaytime,
+                modifier = Modifier.size(16.dp),
+                contentDescription = point.condition.displayName
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
