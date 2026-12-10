@@ -34,7 +34,7 @@ class MoonDiscTest {
     fun newMoonTerminatorCoincidesWithLimb() {
         val g = terminatorGeometry(0.0, isWaxing = true)
         assertEquals(1.0, g.terminatorSemiMinor, delta)
-        assertEquals(-1.0, g.terminatorEquatorX, delta)
+        assertEquals(1.0, g.terminatorEquatorX, delta)
         assertTrue(g.isFullyDark)
         assertFalse(g.isFullyLit)
     }
@@ -43,7 +43,7 @@ class MoonDiscTest {
     fun fullMoonTerminatorCoincidesWithLimb() {
         val g = terminatorGeometry(1.0, isWaxing = true)
         assertEquals(1.0, g.terminatorSemiMinor, delta)
-        assertEquals(1.0, g.terminatorEquatorX, delta)
+        assertEquals(-1.0, g.terminatorEquatorX, delta)
         assertTrue(g.isFullyLit)
         assertFalse(g.isFullyDark)
     }
@@ -65,38 +65,86 @@ class MoonDiscTest {
     }
 
     @Test
-    fun waxingCrescentTerminatorBulgesToDarkSide() {
+    fun waxingCrescentTerminatorBulgesToLitSide() {
         val g = terminatorGeometry(0.25, isWaxing = true)
         assertEquals(0.5, g.terminatorSemiMinor, delta)
-        assertEquals(-0.5, g.terminatorEquatorX, delta)
+        assertEquals(0.5, g.terminatorEquatorX, delta)
         assertTrue(g.litSideRight)
-        assertFalse(g.terminatorViaRight)
+        assertTrue(g.terminatorViaRight)
     }
 
     @Test
-    fun waxingGibbousTerminatorBulgesToLitSide() {
+    fun waxingGibbousTerminatorBulgesToDarkSide() {
         val g = terminatorGeometry(0.75, isWaxing = true)
         assertEquals(0.5, g.terminatorSemiMinor, delta)
-        assertEquals(0.5, g.terminatorEquatorX, delta)
-        assertTrue(g.terminatorViaRight)
+        assertEquals(-0.5, g.terminatorEquatorX, delta)
+        assertFalse(g.terminatorViaRight)
     }
 
     @Test
     fun waningGibbousMirrorsWaxing() {
         val g = terminatorGeometry(0.75, isWaxing = false)
         assertEquals(0.5, g.terminatorSemiMinor, delta)
-        assertEquals(-0.5, g.terminatorEquatorX, delta)
+        assertEquals(0.5, g.terminatorEquatorX, delta)
         assertFalse(g.litSideRight)
-        assertFalse(g.terminatorViaRight)
+        assertTrue(g.terminatorViaRight)
     }
 
     @Test
     fun waningCrescentMirrorsWaxing() {
         val g = terminatorGeometry(0.25, isWaxing = false)
         assertEquals(0.5, g.terminatorSemiMinor, delta)
-        assertEquals(0.5, g.terminatorEquatorX, delta)
+        assertEquals(-0.5, g.terminatorEquatorX, delta)
         assertFalse(g.litSideRight)
+        assertFalse(g.terminatorViaRight)
+    }
+
+    /**
+     * Regression (0.5.2 device gate): at 1% illuminated the main disc
+     * rendered nearly full bright instead of a thin crescent — the
+     * terminator was drawn on the wrong side, so the lit region covered
+     * almost the whole disc. A waxing crescent at f = 0.01 is a 0.02R
+     * sliver on the right: the terminator crosses the equator at
+     * +0.98R and passes through the right half.
+     */
+    @Test
+    fun waxingCrescentAtOnePercentIsAThinRightSliver() {
+        val g = terminatorGeometry(0.01, isWaxing = true)
+        assertEquals(0.98, g.terminatorSemiMinor, delta)
+        assertEquals(0.98, g.terminatorEquatorX, delta)
+        // Lit region on the equator: from the terminator (+0.98R) to
+        // the right limb (+1.0R) — a 0.02R sliver, not a near-full disc.
+        assertEquals(0.02, 1.0 - g.terminatorEquatorX, delta)
+        assertTrue(g.litSideRight)
         assertTrue(g.terminatorViaRight)
+        // The inverted model put the crossing at -0.98R, lighting
+        // almost the whole disc. The true terminator must not equal that.
+        assertNotEquals(-0.98, g.terminatorEquatorX, delta)
+    }
+
+    @Test
+    fun waningCrescentAtOnePercentIsAThinLeftSliver() {
+        val g = terminatorGeometry(0.01, isWaxing = false)
+        assertEquals(0.98, g.terminatorSemiMinor, delta)
+        assertEquals(-0.98, g.terminatorEquatorX, delta)
+        // Lit region on the equator: from the left limb (-1.0R) to the
+        // terminator (-0.98R) — a 0.02R sliver on the left.
+        assertEquals(0.02, g.terminatorEquatorX - (-1.0), delta)
+        assertFalse(g.litSideRight)
+        assertFalse(g.terminatorViaRight)
+        assertNotEquals(0.98, g.terminatorEquatorX, delta)
+    }
+
+    @Test
+    fun terminatorViaRightFollowsCrescentNotGibbous() {
+        // Waxing: a crescent's terminator passes through the right
+        // half, a gibbous moon's through the left half.
+        assertTrue(terminatorGeometry(0.01, isWaxing = true).terminatorViaRight)
+        assertFalse(terminatorGeometry(0.99, isWaxing = true).terminatorViaRight)
+        // Waning mirrors: a crescent's terminator passes through the
+        // left half, a gibbous moon's through the right half.
+        assertFalse(terminatorGeometry(0.01, isWaxing = false).terminatorViaRight)
+        assertTrue(terminatorGeometry(0.99, isWaxing = false).terminatorViaRight)
     }
 
     @Test

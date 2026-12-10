@@ -17,11 +17,14 @@ import kotlin.math.abs
  * the outer limb on the lit side and by the terminator: a half-ellipse
  * with vertical semi-axis R and horizontal semi-axis R * |2f - 1|,
  * where f is the illuminated fraction. It crosses the equator at
- * x = +(2f - 1) * R for a waxing moon and x = -(2f - 1) * R for a
+ * x = +(1 - 2f) * R for a waxing moon and x = -(1 - 2f) * R for a
  * waning moon: a straight diameter at either quarter (f = 0.5), the
- * full limb at new (f = 0) and full (f = 1), bulging towards the dark
- * side for a crescent (f < 0.5) and towards the lit side for a
- * gibbous moon (f > 0.5).
+ * full limb at new (f = 0) and full (f = 1), bulging towards the lit
+ * side for a crescent (f < 0.5) and towards the dark side for a
+ * gibbous moon (f > 0.5). A waxing crescent at f = 0.01 is therefore
+ * a 0.02R sliver on the right (crossing at +0.98R), not a near-full
+ * disc: the terminator passes through the right half whenever the
+ * moon is a crescent on the lit side.
  *
  * This replaces the old flat two-circle drawing (white disc + a dark
  * disc offset by 1.8 * f * R), whose shadow boundary is a circle, not
@@ -55,11 +58,13 @@ fun terminatorGeometry(
         illuminatedFraction = f,
         isWaxing = isWaxing,
         terminatorSemiMinor = abs(2.0 * f - 1.0),
-        terminatorEquatorX = side * (2.0 * f - 1.0),
+        terminatorEquatorX = side * (1.0 - 2.0 * f),
         litSideRight = isWaxing,
-        // The terminator bulges towards the lit side for a gibbous moon
-        // and towards the dark side for a crescent.
-        terminatorViaRight = (f > 0.5) == isWaxing,
+        // The terminator bulges towards the lit side for a crescent
+        // and towards the dark side for a gibbous moon: a waxing
+        // crescent's terminator passes through the right half, a
+        // waxing gibbous moon's through the left half.
+        terminatorViaRight = (f < 0.5) == isWaxing,
         isFullyLit = f >= 0.995,
         isFullyDark = f <= 0.005
     )
