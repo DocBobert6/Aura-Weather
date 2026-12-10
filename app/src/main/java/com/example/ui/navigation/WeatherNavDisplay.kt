@@ -71,6 +71,7 @@ import com.example.data.geocoding.PlaceSearchResult
 import com.example.ui.designsystem.RetroShapes
 import com.example.ui.radar.engine.CrtAppWideOverlay
 import com.example.ui.radar.engine.CrtFilter
+import com.example.ui.radar.engine.crtTubeSoftness
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -216,30 +217,49 @@ fun WeatherNavDisplay(
                             .weight(1f)
                             .fillMaxWidth()
                     ) {
-                        ScreenContent(
-                            destination = currentDestination,
-                            viewModel = viewModel,
-                            weatherState = weatherState,
-                            isRefreshing = isRefreshing,
-                            selectedPlace = selectedPlace,
-                            loadError = loadError,
-                            savedPlaces = savedPlaces,
-                            useMetric = useMetric,
-                            pirateWeatherApiKey = pirateWeatherApiKey,
-                            pirateWeatherWorking = pirateWeatherWorking,
-                            pirateWeatherAttempted = pirateWeatherAttempted,
+                        // CRT pixel pass (Build 4): the softness blur
+                        // + thresholded bloom live on the content's own
+                        // layer — an overlay sibling cannot blur the
+                        // content below it. Same strength as the
+                        // overlay below, same toggle; below API 31 the
+                        // modifier is a no-op and the mask stages
+                        // carry the look alone. Radar is excluded
+                        // here: it draws its own pixel pass at the
+                        // radar tuning inside RadarEngineScreen, so
+                        // the map is never softened twice.
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .crtTubeSoftness(
+                                    crtStrength,
+                                    crtFilterEnabled && currentDestination != ScreenDestination.Radar
+                                )
+                        ) {
+                            ScreenContent(
+                                destination = currentDestination,
+                                viewModel = viewModel,
+                                weatherState = weatherState,
+                                isRefreshing = isRefreshing,
+                                selectedPlace = selectedPlace,
+                                loadError = loadError,
+                                savedPlaces = savedPlaces,
+                                useMetric = useMetric,
+                                pirateWeatherApiKey = pirateWeatherApiKey,
+                                pirateWeatherWorking = pirateWeatherWorking,
+                                pirateWeatherAttempted = pirateWeatherAttempted,
 
-                            onNavigate = onNavigate,
-                            tickerVisible = tickerVisible,
-                            regionalPoints = regionalPoints,
-                            crtFilterEnabled = crtFilterEnabled,
-                            onSetCrtFilterEnabled = onSetCrtFilterEnabled,
-                            alertsEnabled = alertsEnabled,
-                            onSetAlertsEnabled = onSetAlertsEnabled,
-                            rainAlertsEnabled = rainAlertsEnabled,
-                            onSetRainAlertsEnabled = onSetRainAlertsEnabled,
-                            highlightAlertId = highlightAlertId
-                        )
+                                onNavigate = onNavigate,
+                                tickerVisible = tickerVisible,
+                                regionalPoints = regionalPoints,
+                                crtFilterEnabled = crtFilterEnabled,
+                                onSetCrtFilterEnabled = onSetCrtFilterEnabled,
+                                alertsEnabled = alertsEnabled,
+                                onSetAlertsEnabled = onSetAlertsEnabled,
+                                rainAlertsEnabled = rainAlertsEnabled,
+                                onSetRainAlertsEnabled = onSetRainAlertsEnabled,
+                                highlightAlertId = highlightAlertId
+                            )
+                        }
 
                         // CRT app-wide (Build 3): one overlay for the
                         // whole app, above the screen content and
@@ -269,30 +289,44 @@ fun WeatherNavDisplay(
                     .weight(1f)
                     .fillMaxWidth()
             ) {
-                ScreenContent(
-                    destination = currentDestination,
-                    viewModel = viewModel,
-                    weatherState = weatherState,
-                    isRefreshing = isRefreshing,
-                    selectedPlace = selectedPlace,
-                    loadError = loadError,
-                    savedPlaces = savedPlaces,
-                    useMetric = useMetric,
-                    pirateWeatherApiKey = pirateWeatherApiKey,
-                    pirateWeatherWorking = pirateWeatherWorking,
-                    pirateWeatherAttempted = pirateWeatherAttempted,
+                // CRT pixel pass (Build 4): same as the wide layout —
+                // the softness blur + thresholded bloom live on the
+                // content's own layer, at the overlay's strength.
+                // Radar excluded here (its own pixel pass inside
+                // RadarEngineScreen); below API 31 a no-op.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .crtTubeSoftness(
+                            crtStrength,
+                            crtFilterEnabled && currentDestination != ScreenDestination.Radar
+                        )
+                ) {
+                    ScreenContent(
+                        destination = currentDestination,
+                        viewModel = viewModel,
+                        weatherState = weatherState,
+                        isRefreshing = isRefreshing,
+                        selectedPlace = selectedPlace,
+                        loadError = loadError,
+                        savedPlaces = savedPlaces,
+                        useMetric = useMetric,
+                        pirateWeatherApiKey = pirateWeatherApiKey,
+                        pirateWeatherWorking = pirateWeatherWorking,
+                        pirateWeatherAttempted = pirateWeatherAttempted,
 
-                    onNavigate = onNavigate,
-                    tickerVisible = tickerVisible,
-                    regionalPoints = regionalPoints,
-                    crtFilterEnabled = crtFilterEnabled,
-                    onSetCrtFilterEnabled = onSetCrtFilterEnabled,
-                    alertsEnabled = alertsEnabled,
-                    onSetAlertsEnabled = onSetAlertsEnabled,
-                    rainAlertsEnabled = rainAlertsEnabled,
-                    onSetRainAlertsEnabled = onSetRainAlertsEnabled,
-                    highlightAlertId = highlightAlertId
-                )
+                        onNavigate = onNavigate,
+                        tickerVisible = tickerVisible,
+                        regionalPoints = regionalPoints,
+                        crtFilterEnabled = crtFilterEnabled,
+                        onSetCrtFilterEnabled = onSetCrtFilterEnabled,
+                        alertsEnabled = alertsEnabled,
+                        onSetAlertsEnabled = onSetAlertsEnabled,
+                        rainAlertsEnabled = rainAlertsEnabled,
+                        onSetRainAlertsEnabled = onSetRainAlertsEnabled,
+                        highlightAlertId = highlightAlertId
+                    )
+                }
 
                 // CRT app-wide (Build 3): same overlay as the wide
                 // layout — above the screen content, below the header,
@@ -451,10 +485,10 @@ private fun SolidNavRail(
 
 /**
  * The classic header (R3): a solid era-navy band across the top,
- * the "Aura Weather" logo box on the left, the segment title in yellow
+ * the "Aura Weather" sun mark on the left, the segment title in yellow
  * in the middle, and a live clock on the right. It sits in normal flow
  * at the top of the shell — never an overlay — so content is never
- * hidden under it. The logo box holds the sun mark from our own
+ * hidden under it. The sun mark comes from our own
  * launcher icon: the real Weather Channel logo is a trademark and
  * is not reproduced.
  */
@@ -482,24 +516,18 @@ private fun RetroHeader(
             .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Logo box: a rounded blue square holding the sun mark. The
-        // asset must stay a rasterized PNG: 0.3.3 loaded the launcher
-        // mipmap here, which resolves on API 26+ to the adaptive-icon
-        // XML, and painterResource cannot draw adaptive icons — the
-        // app crashed on launch before anything drew. Never point
-        // this at R.mipmap again (CI guards it, see ci.yml).
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .background(RetroTokens.PanelLight, RetroShapes.medium),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_aura_weather_sun_orbit),
-                contentDescription = "Aura Weather",
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+        // Logo: the sun mark sits directly on the navy header, no box
+        // (0.5.4 — the bordered rounded-rectangle panel looked pasted
+        // on). The asset must stay a rasterized PNG: 0.3.3 loaded the
+        // launcher mipmap here, which resolves on API 26+ to the
+        // adaptive-icon XML, and painterResource cannot draw adaptive
+        // icons — the app crashed on launch before anything drew.
+        // Never point this at R.mipmap again (CI guards it, see ci.yml).
+        Image(
+            painter = painterResource(R.drawable.ic_aura_weather_sun_orbit),
+            contentDescription = "Aura Weather",
+            modifier = Modifier.size(48.dp)
+        )
 
         Text(
             text = title,

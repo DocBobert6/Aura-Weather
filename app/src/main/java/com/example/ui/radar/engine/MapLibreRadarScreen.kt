@@ -183,9 +183,18 @@ fun RadarEngineScreen(
     var scrubDragging by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
+        // CRT pixel pass (Build 4): the softness blur +
+        // thresholded bloom on the map's own layer — the dBZ echoes
+        // soften and the hot colours halo while the dark basemap
+        // stays clean (the threshold keeps navy out of the bloom).
+        // Same radar strength as the overlay below, same toggle;
+        // below API 31 a no-op. The nav-level overlay skips the
+        // Radar destination, so the map is softened exactly once.
         AndroidView(
             factory = { mapView },
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .crtTubeSoftness(CrtFilter.RADAR_STRENGTH, crtFilterEnabled)
         )
 
         // 90s CRT filter, radar variant (Build 3): the app-wide chain

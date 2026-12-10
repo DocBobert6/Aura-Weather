@@ -2,10 +2,15 @@
 
 Aura Weather is a native Android weather application built with Kotlin, Jetpack Compose, Material 3, and Room. It works anywhere: pick a place (or use your current location) and it shows that place's forecasts, live NWS observations and active alerts where NWS coverage exists, composite radar loops, 60-minute nowcasting, air quality, and solar/lunar dynamics. No place is pre-chosen and no region is baked in.
 
-The look is the classic late-90s / early-2000s Weather Channel local forecast — solid navy panels, a navy header bar with a yellow title and a sun-mark logo box, yellow temperatures and white text in the Star4000 faces, a bottom ticker, and a regional map forecast. There is no theme picker and no light variant: the retro look is the only UI.
+The look is the classic late-90s / early-2000s Weather Channel local forecast — solid navy panels, a navy header bar with a yellow title and a sun-mark logo, yellow temperatures and white text in the Star4000 faces, a bottom ticker, and a regional map forecast. There is no theme picker and no light variant: the retro look is the only UI.
 
 ## Status
 
+0.5.4 — tag `v0.5.4` (`versionName "0.5.4"` / `versionCode 24` in
+`app/build.gradle.kts`), arm64-only APK. The CRT look now has real
+softness and glow — bright yellows and whites bloom softly, dark navy
+stays clean, no visible grid — and the header sun mark sits directly
+on the navy with no box; installs straight over 0.5.3.
 0.5.3 — tag `v0.5.3` (`versionName "0.5.3"` / `versionCode 23` in
 `app/build.gradle.kts`), arm64-only APK. UI Perfection Build 3: the
 CRT treatment now covers the whole app with the radar keeping its own
