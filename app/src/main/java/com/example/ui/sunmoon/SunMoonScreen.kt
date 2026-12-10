@@ -2,7 +2,6 @@ package com.example.ui.sunmoon
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -27,9 +26,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.LunarTimes
@@ -41,6 +45,7 @@ import com.example.ui.designsystem.RetroShapes
 import com.example.ui.designsystem.RetroTokens
 import com.example.ui.home.Ws4000SunIcon
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -53,6 +58,7 @@ fun SunMoonScreen(
     solar: SolarTimes?,
     lunar: LunarTimes?,
     modifier: Modifier = Modifier,
+    tomorrowSolar: SolarTimes? = null,
     zoneId: String? = null,
     placeName: String? = null,
     tickerVisible: Boolean = false
@@ -67,6 +73,8 @@ fun SunMoonScreen(
     // No invented sun/moon values: missing data renders as "--".
     val sunriseStr = solar?.sunrise?.let { timeFormatter.format(it) } ?: "--"
     val sunsetStr = solar?.sunset?.let { timeFormatter.format(it) } ?: "--"
+    val tomorrowSunriseStr = tomorrowSolar?.sunrise?.let { timeFormatter.format(it) } ?: "--"
+    val tomorrowSunsetStr = tomorrowSolar?.sunset?.let { timeFormatter.format(it) } ?: "--"
     val noonStr = solar?.solarNoon?.let { timeFormatter.format(it) } ?: "--"
     val dawnStr = solar?.civilDawn?.let { timeFormatter.format(it) } ?: "--"
     val duskStr = solar?.civilDusk?.let { timeFormatter.format(it) } ?: "--"
@@ -120,9 +128,13 @@ fun SunMoonScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    SunTimeRow(label = "SUNRISE", time = sunriseStr)
+                    // Tomorrow's sunrise/sunset sit beside today's, in
+                    // the same table style. Missing tomorrow data
+                    // renders as "--", never an invented time.
+                    SunTimeColumnHeader()
+                    SunTimeRow2(label = "SUNRISE", today = sunriseStr, tomorrow = tomorrowSunriseStr)
+                    SunTimeRow2(label = "SUNSET", today = sunsetStr, tomorrow = tomorrowSunsetStr)
                     SunTimeRow(label = "SOLAR NOON", time = noonStr)
-                    SunTimeRow(label = "SUNSET", time = sunsetStr)
                     SunTimeRow(label = "CIVIL DAWN", time = dawnStr)
                     SunTimeRow(label = "CIVIL DUSK", time = duskStr)
 
@@ -201,36 +213,15 @@ fun SunMoonScreen(
                         .padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Custom Moon Phase Canvas
-                    Box(
-                        modifier = Modifier.size(80.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val r = size.minDimension / 2.2f
-                            val center = Offset(size.width / 2, size.height / 2)
-
-                            // Illuminated moon disk
-                            drawCircle(
-                                color = RetroTokens.TextPrimary,
-                                radius = r,
-                                center = center
-                            )
-
-                            // Shadow mask based on illuminated fraction.
-                            // At 2% the offset is ~1px, so the disk reads as
-                            // fully dark. Keep a minimum visible sliver
-                            // whenever there is any illumination.
-                            val shadowOffset = if (illFraction > 0.005) {
-                                (illFraction.toFloat() * r * 1.8f).coerceAtLeast(r * 0.10f)
-                            } else 0f
-                            drawCircle(
-                                color = AuraColors.MoonShadow,
-                                radius = r * 0.98f,
-                                center = Offset(center.x - shadowOffset, center.y)
-                            )
-                        }
-                    }
+                    // Shaded-sphere moon disc: a true terminator curve
+                    // driven by the illuminated fraction and waxing
+                    // flag (see MoonDisc.kt), not the old flat
+                    // two-circle drawing.
+                    MoonDiscCanvas(
+                        illuminatedFraction = illFraction,
+                        isWaxing = lunar?.isWaxing ?: true,
+                        modifier = Modifier.size(80.dp)
+                    )
 
                     Spacer(modifier = Modifier.width(20.dp))
 
@@ -296,6 +287,190 @@ fun SunMoonScreen(
                 }
             }
         }
+
+        // Four-phase row: the next First / Full / Last / New, each with
+        // its own phase-appropriate disc and its date. A missing date
+        // renders as "--", never an invented one.
+        item {
+            RetroPanel(shape = RetroShapes.medium, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "NEXT PHASES",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = RetroTokens.Yellow
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        PhaseCell(
+                            label = "FIRST",
+                            date = lunar?.nextFirstQuarterDate,
+                            illuminatedFraction = 0.5,
+                            isWaxing = true
+                        )
+                        PhaseCell(
+                            label = "FULL",
+                            date = lunar?.nextFullMoonDate,
+                            illuminatedFraction = 1.0,
+                            isWaxing = true
+                        )
+                        PhaseCell(
+                            label = "LAST",
+                            date = lunar?.nextLastQuarterDate,
+                            illuminatedFraction = 0.5,
+                            isWaxing = false
+                        )
+                        PhaseCell(
+                            label = "NEW",
+                            date = lunar?.nextNewMoonDate,
+                            illuminatedFraction = 0.0,
+                            isWaxing = false
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One cell of the four-phase row: a small phase disc + date. */
+@Composable
+private fun PhaseCell(
+    label: String,
+    date: LocalDate?,
+    illuminatedFraction: Double,
+    isWaxing: Boolean
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        MoonDiscCanvas(
+            illuminatedFraction = illuminatedFraction,
+            isWaxing = isWaxing,
+            modifier = Modifier.size(48.dp)
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = RetroTokens.TextPrimary
+        )
+        Text(
+            text = formatPhaseDate(date),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = RetroTokens.Yellow
+        )
+    }
+}
+
+/**
+ * A shaded-sphere moon disc. The dark disc is drawn first (the unlit
+ * sphere, with a faint limb so it reads against the navy panel); the
+ * lit region is the limb arc on the lit side closed by the terminator
+ * half-ellipse from [terminatorGeometry], filled with a radial
+ * gradient so the disc reads as a sphere, not a flat circle. Craters
+ * are drawn only on a (near-)full moon.
+ */
+@Composable
+private fun MoonDiscCanvas(
+    illuminatedFraction: Double,
+    isWaxing: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val geometry = terminatorGeometry(illuminatedFraction, isWaxing)
+        val r = size.minDimension / 2.2f
+        val center = Offset(size.width / 2, size.height / 2)
+
+        // The unlit sphere.
+        drawCircle(
+            color = AuraColors.MoonShadow,
+            radius = r,
+            center = center
+        )
+        drawCircle(
+            color = RetroTokens.Border,
+            radius = r,
+            center = center,
+            style = Stroke(width = 1.dp.toPx())
+        )
+
+        if (!geometry.isFullyDark) {
+            val litBrush = Brush.radialGradient(
+                colors = listOf(Color.White, Color(0xFFD9DEE8)),
+                center = center + Offset(
+                    x = if (geometry.litSideRight) r * 0.25f else -r * 0.25f,
+                    y = -r * 0.2f
+                ),
+                radius = r * 1.4f
+            )
+            if (geometry.isFullyLit) {
+                drawCircle(
+                    brush = litBrush,
+                    radius = r * 0.995f,
+                    center = center
+                )
+            } else {
+                val discOval = Rect(
+                    center - Offset(r, r),
+                    center + Offset(r, r)
+                )
+                val litPath = Path().apply {
+                    // Top of the disc.
+                    moveTo(center.x, center.y - r)
+                    // Outer limb down the lit side (270 -> 90 through
+                    // 0 for the right side, through 180 for the left).
+                    arcTo(
+                        rect = discOval,
+                        startAngleDegrees = 270f,
+                        sweepAngleDegrees = if (geometry.litSideRight) 180f else -180f,
+                        forceMoveTo = false
+                    )
+                    if (geometry.terminatorSemiMinor < 0.02f) {
+                        // Quarter: the terminator is a diameter.
+                        lineTo(center.x, center.y - r)
+                    } else {
+                        val termHalfWidth = (r * geometry.terminatorSemiMinor).toFloat()
+                        val termOval = Rect(
+                            left = center.x - termHalfWidth,
+                            top = center.y - r,
+                            right = center.x + termHalfWidth,
+                            bottom = center.y + r
+                        )
+                        // Terminator back up the other way (90 -> 270
+                        // through 0 for the right side, through 180
+                        // for the left).
+                        arcTo(
+                            rect = termOval,
+                            startAngleDegrees = 90f,
+                            sweepAngleDegrees = if (geometry.terminatorViaRight) -180f else 180f,
+                            forceMoveTo = false
+                        )
+                    }
+                    close()
+                }
+                drawPath(path = litPath, brush = litBrush)
+            }
+
+            // Crater detail on a (near-)full moon.
+            if (geometry.illuminatedFraction >= 0.9) {
+                for (crater in FULL_MOON_CRATERS) {
+                    drawCircle(
+                        color = Color(0xFFAEB6C4),
+                        radius = (crater.radius * r).toFloat(),
+                        center = center + Offset(
+                            x = (crater.x * r).toFloat(),
+                            y = (crater.y * r).toFloat()
+                        )
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -320,6 +495,70 @@ private fun SunTimeRow(label: String, time: String) {
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             color = RetroTokens.Yellow
+        )
+    }
+}
+
+/** Header for the two-column sun-times rows: TODAY / TOMORROW. */
+@Composable
+private fun SunTimeColumnHeader() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = "TODAY",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = RetroTokens.TextSecondary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(88.dp)
+        )
+        Text(
+            text = "TOMORROW",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = RetroTokens.TextSecondary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(88.dp)
+        )
+    }
+}
+
+/** A sun-times row with today's and tomorrow's times side by side. */
+@Composable
+private fun SunTimeRow2(label: String, today: String, tomorrow: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = RetroTokens.TextSecondary,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = today.uppercase(),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = RetroTokens.Yellow,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(88.dp)
+        )
+        Text(
+            text = tomorrow.uppercase(),
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = RetroTokens.Yellow,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(88.dp)
         )
     }
 }

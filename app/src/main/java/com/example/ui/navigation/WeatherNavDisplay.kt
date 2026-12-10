@@ -748,6 +748,7 @@ private fun AirSkyCompositeView(
         } else {
             SunMoonScreen(
                 solar = weatherState?.solar,
+                tomorrowSolar = weatherState?.tomorrowSolar,
                 lunar = weatherState?.lunar,
                 tickerVisible = tickerVisible,
                 zoneId = weatherState?.place?.zoneId,

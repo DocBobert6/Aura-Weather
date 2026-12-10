@@ -217,6 +217,9 @@ data class FullWeatherState(
     val airQuality: AirQuality?,
     val pollen: PollenData,
     val solar: SolarTimes,
+    // Tomorrow's sun times in the place's zone (null when not computed:
+    // the UI shows "--", never an invented time).
+    val tomorrowSolar: SolarTimes? = null,
     val lunar: LunarTimes,
     // Per-place data resolved from NWS /points for this place (null outside
     // NWS coverage or when /points failed). Never a hardcoded station/zone.
