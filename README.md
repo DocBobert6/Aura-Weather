@@ -6,6 +6,11 @@ The look is the classic late-90s / early-2000s Weather Channel local forecast �
 
 ## Status
 
+0.5.1 — tag `v0.5.1` (`versionName "0.5.1"` / `versionCode 21` in
+`app/build.gradle.kts`), arm64-only APK. Shimmer fix: the WeatherStar
+4000 pictures now breathe slowly and smoothly (2400 ms cycle, 600 ms
+eased fades) instead of flashing on and off; installs straight over
+0.5.0.
 0.5.0 — tag `v0.5.0` (`versionName "0.5.0"` / `versionCode 20` in
 `app/build.gradle.kts`), arm64-only APK. UI Perfection Build 1:
 animated WeatherStar 4000 icons everywhere (hero, hourly strip,
