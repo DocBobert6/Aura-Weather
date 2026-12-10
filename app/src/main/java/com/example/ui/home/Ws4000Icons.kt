@@ -730,18 +730,21 @@ val Ws4000WindIcon: ImageVector = ImageVector.Builder(
 
 /**
  * The animated WS4000 condition icon: [getWeatherIcon]'s vector drawn
- * with the two-state shimmer ([Ws4000Shimmer]) as a draw-time
- * transform — alpha pulse for every glyph, plus a small vertical
- * offset for rain-family glyphs so the streaks read as falling.
+ * with the slow smooth shimmer ([Ws4000Shimmer]) as a draw-time
+ * transform — a 2400 ms alpha breath for every glyph, plus a small
+ * vertical glide for rain-family glyphs so the streaks read as
+ * falling. The brightness eases over 600 ms at each transition
+ * instead of snapping (0.5.0's instant jump read as flashing on
+ * device).
  *
  * Icon-local by construction: the vector is memoised on
  * (condition, isDaytime), and the only state that changes lives in
- * this composable ([elapsedMs]). Its coroutine wakes only on the
- * shimmer beat (~2x per 910 ms cycle, via
- * [Ws4000Shimmer.millisUntilNextChange]), never every frame — so a
- * state change recomposes this icon alone and never the screen around
- * it. That is the PR #9 lesson: a screen-level ticker once recomposed
- * ~300 nodes; this one cannot.
+ * this composable ([elapsedMs]). Its coroutine sleeps through the
+ * steady plateaus and wakes in 50 ms steps only while a fade is
+ * running (via [Ws4000Shimmer.millisUntilNextWake]), never every
+ * frame — so a state change recomposes this icon alone and never the
+ * screen around it. That is the PR #9 lesson: a screen-level ticker
+ * once recomposed ~300 nodes; this one cannot.
  *
  * Colours are baked into the vectors, so the icon is drawn with
  * `tint = Color.Unspecified` — a tint would flatten the yellow sun,
@@ -760,13 +763,12 @@ fun Ws4000WeatherIcon(
         val startMs = SystemClock.uptimeMillis()
         while (true) {
             elapsedMs = SystemClock.uptimeMillis() - startMs
-            delay(Ws4000Shimmer.millisUntilNextChange(elapsedMs).coerceAtLeast(1L))
+            delay(Ws4000Shimmer.millisUntilNextWake(elapsedMs).coerceAtLeast(1L))
         }
     }
-    val state = Ws4000Shimmer.stateAt(elapsedMs)
     val density = LocalDensity.current
     val rainOffsetPx = if (Ws4000Shimmer.isRainFamily(condition)) {
-        with(density) { Ws4000Shimmer.rainOffsetDpFor(state).dp.toPx() }
+        with(density) { Ws4000Shimmer.rainOffsetDpAt(elapsedMs).dp.toPx() }
     } else {
         0f
     }
@@ -775,7 +777,7 @@ fun Ws4000WeatherIcon(
         contentDescription = contentDescription,
         tint = Color.Unspecified,
         modifier = modifier.graphicsLayer {
-            alpha = Ws4000Shimmer.alphaFor(state)
+            alpha = Ws4000Shimmer.alphaAt(elapsedMs)
             translationY = rainOffsetPx
         }
     )

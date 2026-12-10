@@ -14,8 +14,8 @@ android {
     applicationId = "com.docbobert6.auraweather"
     minSdk = 24
     targetSdk = 36
-    versionCode = 20
-    versionName = "0.5.0"
+    versionCode = 21
+    versionName = "0.5.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

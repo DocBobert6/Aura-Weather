@@ -1,3 +1,25 @@
+# Aura Weather 0.5.1
+
+The WeatherStar 4000 pictures now breathe slowly and smoothly
+instead of flashing on and off.
+
+## Slower, smoother shimmer
+
+- The shimmer cycle is slower — 800 ms dim, 1600 ms bright, 2400 ms
+  in total — and each change eases over 600 ms instead of snapping
+  instantly between dim and bright, so the pictures glow and fade
+  gently like the originals.
+- Rain streaks glide between positions as they shimmer instead of
+  jumping, so the rain reads as falling.
+- Nothing else changes: same pictures, same places, same forecasts.
+
+## Notes
+
+- This is an arm64-only APK (`arm64-v8a`); there is no universal build.
+- The signed release APK installs straight over 0.5.0 (same signing key) — no uninstall, no data wipe. It will not install over a debug build (different signing key); uninstall the debug build first, which wipes app data.
+
+---
+
 # Aura Weather 0.5.0
 
 The weather pictures are redrawn in the classic WeatherStar 4000
