@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.ui.sunmoon.FULL_MOON_CRATERS
+import com.example.ui.sunmoon.FULL_MOON_CRATER_SHADE
 import com.example.ui.sunmoon.formatPhaseDate
 import com.example.ui.sunmoon.terminatorGeometry
 import org.junit.Assert.assertEquals
@@ -175,6 +176,49 @@ class MoonDiscTest {
             val edge = sqrt(crater.x * crater.x + crater.y * crater.y) + crater.radius
             assertTrue("crater $crater escapes the disc", edge <= 1.0)
         }
+    }
+
+    @Test
+    fun fullMoonCraterCountIsUnchanged() {
+        // The crater rework (0.5.3) changes how craters are drawn,
+        // not how many there are or where they sit: no invented maria.
+        assertEquals(6, FULL_MOON_CRATERS.size)
+    }
+
+    /**
+     * Crater rework (0.5.3 device gate): the flat opaque grey dots
+     * read as cartoon spots. The new treatment is soft-edged (the
+     * bowl fades to transparent at its rim), low-contrast (translucent
+     * at its centre, never opaque) and shaded with depth (a smaller,
+     * dimmer core, plus a faint rim highlight).
+     */
+    @Test
+    fun fullMoonCraterShadeIsSoftAndLowContrast() {
+        val shade = FULL_MOON_CRATER_SHADE
+        // Soft edge: the bowl fades to transparent at its rim, and
+        // the centre is translucent — never the old flat opaque dot.
+        assertEquals(0f, shade.bowlEdgeAlpha, 0f)
+        assertTrue(shade.bowlCenterAlpha < 0.5f)
+        // Depth: the core is smaller than the bowl and dimmer at its
+        // centre.
+        assertTrue(shade.coreRadiusFraction < 1.0)
+        assertTrue(shade.coreAlpha < shade.bowlCenterAlpha)
+        // The rim highlight is faint, not a bright ring.
+        assertTrue(shade.rimHighlightAlpha <= 0.4f)
+        // The bowl tint is a shade darker than the lit disc edge
+        // (0xFFD9DEE8), so it reads as a depression, not a spot — and
+        // the core is darker still.
+        assertTrue(luminance(shade.bowlArgb) < luminance(0xFFD9DEE8))
+        assertTrue(luminance(shade.coreArgb) < luminance(shade.bowlArgb))
+    }
+
+    /** Relative luminance of an 0xAARRGGBB colour (sRGB). */
+    private fun luminance(argb: Long): Double {
+        fun channel(shift: Int): Double {
+            val c = ((argb shr shift) and 0xFF) / 255.0
+            return if (c <= 0.04045) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
     }
 
     @Test

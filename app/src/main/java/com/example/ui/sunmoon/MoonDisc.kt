@@ -87,6 +87,48 @@ val FULL_MOON_CRATERS: List<MoonCrater> = listOf(
     MoonCrater(-0.55, 0.45, 0.07)
 )
 
+/**
+ * Soft shaded-crater treatment for the (near-)full moon (Build 3,
+ * v0.5.3). The 0.5.2 craters were flat opaque grey dots
+ * (`Color(0xFFAEB6C4)` circles) that read as cartoon spots. The
+ * rework keeps the same crater positions and count
+ * ([FULL_MOON_CRATERS]) and changes only how they are drawn: a
+ * radial-gradient bowl fading to transparent at its rim (no hard
+ * edge), a smaller deeper core offset away from the light, and a
+ * faint highlight arc on the rim towards the light — quiet shaded
+ * mottling with depth, at low contrast against the lit disc.
+ *
+ * Plain data (ARGB as Long, alphas as Float) so the pure-test
+ * harness can pin the treatment without any Compose import.
+ */
+data class CraterShade(
+    /** Muted grey-blue tint of the bowl, as 0xAARRGGBB. Darker than the lit disc edge. */
+    val bowlArgb: Long,
+    /** Opacity of the bowl at its centre; the rim fades to [bowlEdgeAlpha]. */
+    val bowlCenterAlpha: Float,
+    /** Opacity of the bowl at its rim: 0, so the edge is soft. */
+    val bowlEdgeAlpha: Float,
+    /** Darker tint of the deeper core, as 0xAARRGGBB. */
+    val coreArgb: Long,
+    /** Opacity of the core at its centre; it fades to transparent at its own rim. */
+    val coreAlpha: Float,
+    /** Core radius as a fraction of the crater radius. */
+    val coreRadiusFraction: Double,
+    /** Opacity of the thin highlight arc on the rim towards the light. */
+    val rimHighlightAlpha: Float
+)
+
+/** The crater shading used on a (near-)full moon. */
+val FULL_MOON_CRATER_SHADE = CraterShade(
+    bowlArgb = 0xFF8E97A8,
+    bowlCenterAlpha = 0.38f,
+    bowlEdgeAlpha = 0f,
+    coreArgb = 0xFF767F8F,
+    coreAlpha = 0.30f,
+    coreRadiusFraction = 0.55,
+    rimHighlightAlpha = 0.35f
+)
+
 private val PHASE_DATE_FORMATTER: DateTimeFormatter =
     DateTimeFormatter.ofPattern("MMM d", Locale.US)
 

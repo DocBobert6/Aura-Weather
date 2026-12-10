@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -374,7 +375,10 @@ private fun PhaseCell(
  * lit region is the limb arc on the lit side closed by the terminator
  * half-ellipse from [terminatorGeometry], filled with a radial
  * gradient so the disc reads as a sphere, not a flat circle. Craters
- * are drawn only on a (near-)full moon.
+ * are drawn only on a (near-)full moon, as soft shaded bowls
+ * ([FULL_MOON_CRATER_SHADE]): a radial-gradient bowl fading to
+ * transparent at its rim, a deeper core offset away from the light,
+ * and a faint highlight arc on the rim towards the light.
  */
 @Composable
 private fun MoonDiscCanvas(
@@ -457,16 +461,64 @@ private fun MoonDiscCanvas(
                 drawPath(path = litPath, brush = litBrush)
             }
 
-            // Crater detail on a (near-)full moon.
+            // Crater detail on a (near-)full moon: soft shaded bowls,
+            // not flat dots. Each crater is a radial-gradient bowl
+            // fading to transparent at its rim (no hard edge), a
+            // smaller deeper core offset away from the light, and a
+            // faint highlight arc on the rim towards the light — quiet
+            // surface mottling with depth, at low contrast against the
+            // lit disc. Same positions and count as before.
             if (geometry.illuminatedFraction >= 0.9) {
+                val shade = FULL_MOON_CRATER_SHADE
                 for (crater in FULL_MOON_CRATERS) {
+                    val craterCenter = center + Offset(
+                        x = (crater.x * r).toFloat(),
+                        y = (crater.y * r).toFloat()
+                    )
+                    val craterRadius = (crater.radius * r).toFloat()
+                    // Soft bowl: muted tint, strongest at the centre,
+                    // fading to nothing at the rim.
                     drawCircle(
-                        color = Color(0xFFAEB6C4),
-                        radius = (crater.radius * r).toFloat(),
-                        center = center + Offset(
-                            x = (crater.x * r).toFloat(),
-                            y = (crater.y * r).toFloat()
-                        )
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(shade.bowlArgb).copy(alpha = shade.bowlCenterAlpha),
+                                Color(shade.bowlArgb).copy(alpha = shade.bowlEdgeAlpha)
+                            ),
+                            center = craterCenter,
+                            radius = craterRadius
+                        ),
+                        radius = craterRadius,
+                        center = craterCenter
+                    )
+                    // Deeper core, offset away from the light (down
+                    // and to the dark side) so the bowl reads as a
+                    // depression rather than a spot.
+                    val coreRadius = craterRadius * shade.coreRadiusFraction.toFloat()
+                    val coreCenter = craterCenter + Offset(
+                        x = if (geometry.litSideRight) -craterRadius * 0.15f else craterRadius * 0.15f,
+                        y = craterRadius * 0.15f
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(shade.coreArgb).copy(alpha = shade.coreAlpha),
+                                Color(shade.coreArgb).copy(alpha = 0f)
+                            ),
+                            center = coreCenter,
+                            radius = coreRadius
+                        ),
+                        radius = coreRadius,
+                        center = coreCenter
+                    )
+                    // Faint highlight arc on the rim towards the light.
+                    drawArc(
+                        color = Color.White.copy(alpha = shade.rimHighlightAlpha),
+                        startAngleDegrees = if (geometry.litSideRight) -95f else -185f,
+                        sweepAngleDegrees = 100f,
+                        useCenter = false,
+                        topLeft = craterCenter - Offset(craterRadius, craterRadius),
+                        size = Size(craterRadius * 2f, craterRadius * 2f),
+                        style = Stroke(width = 1.dp.toPx())
                     )
                 }
             }
