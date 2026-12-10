@@ -28,7 +28,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Compress
-import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
@@ -44,7 +42,6 @@ import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Opacity
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Thunderstorm
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
@@ -68,11 +65,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,7 +77,7 @@ import com.example.core.UnitFormatter
 import com.example.data.mapper.WeatherMappers
 import com.example.data.mapper.pressureDescriptor
 import com.example.data.mapper.UvCardState
-import com.example.data.mapper.shortConditionCode
+import com.example.data.mapper.dailyConditionLabel
 import com.example.data.mapper.uvCardState
 import com.example.data.mapper.visibilityDescriptor
 import com.example.domain.model.AlertSeverity
@@ -693,11 +687,14 @@ private fun HeroWeatherCard(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = getWeatherIcon(condition, state?.solar?.isDaytime ?: true),
-                contentDescription = description,
-                tint = RetroTokens.Yellow,
-                modifier = Modifier.size(68.dp)
+            // WS4000 illustrated icon with the two-state shimmer —
+            // icon-local animation (Ws4000WeatherIcon), never a
+            // screen-level ticker.
+            Ws4000WeatherIcon(
+                condition = condition,
+                isDaytime = state?.solar?.isDaytime ?: true,
+                modifier = Modifier.size(68.dp),
+                contentDescription = description
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -945,11 +942,11 @@ private fun HourlyForecastCard(
                                 color = if (index == 0) RetroTokens.Yellow else RetroTokens.TextSecondary
                             )
                             Spacer(modifier = Modifier.height(8.dp))
-                            Icon(
-                                imageVector = getWeatherIcon(point.condition, isDaytime = point.isDaytime),
-                                contentDescription = point.condition.displayName,
-                                tint = RetroTokens.TextPrimary,
-                                modifier = Modifier.size(32.dp)
+                            Ws4000WeatherIcon(
+                                condition = point.condition,
+                                isDaytime = point.isDaytime,
+                                modifier = Modifier.size(32.dp),
+                                contentDescription = point.condition.displayName
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -997,13 +994,20 @@ private fun DailyForecastCard(
     isDaytimeNow: Boolean = true
 ) {
     val dayFormatter = remember { DateTimeFormatter.ofPattern("EEE", Locale.US) }
+    // Screen width in dp: the condition label (full word vs short code)
+    // is chosen from it — see dailyConditionLabel in DailyShortCodes.kt.
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp.toFloat()
 
     RetroPanel(shape = RetroShapes.medium, 
         modifier = Modifier
             .fillMaxWidth()
             .testTag("daily_forecast_card")
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        // Card padding is 14dp horizontal, 18dp vertical (Build 1:
+        // was 18dp all round; 4dp a side was trimmed so the longest
+        // full condition words fit the condition column at 411dp —
+        // see the budget in DailyShortCodes.kt).
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 18.dp)) {
             Text(
                 text = "14-DAY OUTLOOK",
                 style = MaterialTheme.typography.labelMedium,
@@ -1041,7 +1045,10 @@ private fun DailyForecastCard(
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Normal,
                         color = RetroTokens.TextPrimary,
-                        modifier = Modifier.width(48.dp)
+                        // Day column is 40dp (Build 1: was 48dp;
+                        // longest day label "TODAY" is 5 chars at
+                        // 14sp = 34.5dp, so 40dp leaves 5.5dp spare).
+                        modifier = Modifier.width(40.dp)
                     )
 
                     // The icon must agree with the rain chance: a sun icon
@@ -1068,11 +1075,13 @@ private fun DailyForecastCard(
                         modifier = Modifier.width(40.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Icon(
-                            imageVector = getWeatherIcon(displayCondition, isDaytime = if (index == 0) isDaytimeNow else true),
-                            contentDescription = displayCondition.displayName,
-                            tint = RetroTokens.TextPrimary,
-                            modifier = Modifier.size(32.dp)
+                        // Daily icon is 40dp (Build 1: 32dp -> 40dp);
+                        // the 40dp column still fits it exactly.
+                        Ws4000WeatherIcon(
+                            condition = displayCondition,
+                            isDaytime = if (index == 0) isDaytimeNow else true,
+                            modifier = Modifier.size(40.dp),
+                            contentDescription = displayCondition.displayName
                         )
                         Text(
                             text = if (pop > 0) "$pop%" else "",
@@ -1083,20 +1092,25 @@ private fun DailyForecastCard(
                     }
 
                     // Condition as a text column, not a bar: the tabular
-                    // form of the classic 3-day panels. Short code, not
-                    // the full name (0.3.3 item 5): the full name never
-                    // fit - "PARTLY CLOUDY" is 13 chars at 14sp in an
-                    // 83dp column. The icon still announces the full
-                    // name (contentDescription above).
+                    // form of the classic 3-day panels. Full word where
+                    // it fits (Build 1): dailyConditionLabel returns the
+                    // full display name when its estimated width fits
+                    // the condition column for this screen width, else
+                    // the 0.3.3 short code — the only fallback, never a
+                    // new abbreviation. The icon still announces the
+                    // full name (contentDescription above). The column
+                    // is 109dp at 411dp (every full word fits) and 58dp
+                    // at 360dp (the 10+ char words fall back); the full
+                    // budget lives in DailyShortCodes.kt.
                     Text(
-                        text = shortConditionCode(displayCondition),
+                        text = dailyConditionLabel(displayCondition, screenWidthDp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = RetroTokens.TextPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Clip,
                         modifier = Modifier
                             .weight(1f)
-                            .padding(end = 8.dp)
+                            .padding(end = 4.dp)
                     )
 
                     Text(
@@ -1104,7 +1118,11 @@ private fun DailyForecastCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = RetroTokens.TextSecondary,
                         textAlign = TextAlign.End,
-                        modifier = Modifier.width(56.dp)
+                        // Amount column is 50dp (Build 1: was 56dp; the
+                        // amount is labelSmall 11sp, so the longest
+                        // formatted amount — 8 chars, "99.99 in" /
+                        // "999.9 mm" — is ~45.8dp, leaving 4.2dp spare).
+                        modifier = Modifier.width(50.dp)
                     )
 
                     Text(
@@ -1452,11 +1470,14 @@ private fun SunAndMoonSummaryCard(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.WbSunny,
-                        contentDescription = "Sunrise",
-                        tint = RetroTokens.Yellow,
-                        modifier = Modifier.size(16.dp)
+                    // Sunrise reads the WS4000 sun (Build 1); sunset
+                    // stays WbTwilight — there is no WS4000 dusk glyph
+                    // in this build's scope.
+                    Ws4000WeatherIcon(
+                        condition = WeatherCondition.ClearDay,
+                        isDaytime = true,
+                        modifier = Modifier.size(16.dp),
+                        contentDescription = "Sunrise"
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
@@ -1500,180 +1521,31 @@ private fun SunAndMoonSummaryCard(
     }
 }
 
-/**
- * Fog: cloud shifted up + three horizontal lines beneath (widget-audit
- * item 7c). Material has no fog glyph in the extended set, so this is
- * built from the widget drawable's own geometry (ic_widget_cloud, same
- * three-disc construction, shifted up) with the rain drawable's
- * stroke treatment for the lines — app and widget agree by
- * construction. Fill is black; Icon's tint colours it, exactly like
- * the Material glyphs below.
- */
-private val FogIcon: ImageVector = ImageVector.Builder(
-    name = "Fog",
-    defaultWidth = 24.dp,
-    defaultHeight = 24.dp,
-    viewportWidth = 24f,
-    viewportHeight = 24f
-).apply {
-    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.NonZero) {
-        // Cloud, shifted up 3.5 from ic_widget_cloud.
-        moveTo(8f, 6.5f)
-        arcTo(3.5f, 3.5f, 0f, true, true, 8f, 13.5f)
-        arcTo(3.5f, 3.5f, 0f, true, true, 8f, 6.5f)
-        close()
-        moveTo(13.5f, 3.5f)
-        arcTo(4.5f, 4.5f, 0f, true, true, 13.5f, 12.5f)
-        arcTo(4.5f, 4.5f, 0f, true, true, 13.5f, 3.5f)
-        close()
-        moveTo(17.5f, 8f)
-        arcTo(3f, 3f, 0f, true, true, 17.5f, 14f)
-        arcTo(3f, 3f, 0f, true, true, 17.5f, 8f)
-        close()
-        moveTo(5f, 10.5f)
-        lineTo(19f, 10.5f)
-        lineTo(19f, 15f)
-        lineTo(5f, 15f)
-        close()
-    }
-    path(
-        stroke = SolidColor(Color.Black),
-        strokeLineWidth = 1.6f,
-        strokeLineCap = StrokeCap.Round
-    ) {
-        moveTo(5f, 17.5f)
-        lineTo(19f, 17.5f)
-        moveTo(7f, 20f)
-        lineTo(17f, 20f)
-        moveTo(9f, 22.5f)
-        lineTo(15f, 22.5f)
-    }
-}.build()
-
-/**
- * Partly cloudy, day: small sun top-left + cloud bottom-right — the
- * exact geometry of ic_widget_partly, so the app strip and the widget
- * draw the same glyph. (The old mapping rendered this as a plain sun,
- * indistinguishable from clear.)
- */
-private val PartlyCloudyDayIcon: ImageVector = ImageVector.Builder(
-    name = "PartlyCloudyDay",
-    defaultWidth = 24.dp,
-    defaultHeight = 24.dp,
-    viewportWidth = 24f,
-    viewportHeight = 24f
-).apply {
-    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.NonZero) {
-        // Sun disc, top-left.
-        moveTo(8f, 5.5f)
-        arcTo(2.5f, 2.5f, 0f, true, true, 8f, 10.5f)
-        arcTo(2.5f, 2.5f, 0f, true, true, 8f, 5.5f)
-        close()
-        // Cloud, bottom-right.
-        moveTo(12f, 12.5f)
-        arcTo(3.5f, 3.5f, 0f, true, true, 12f, 19.5f)
-        arcTo(3.5f, 3.5f, 0f, true, true, 12f, 12.5f)
-        close()
-        moveTo(16.5f, 10f)
-        arcTo(4f, 4f, 0f, true, true, 16.5f, 18f)
-        arcTo(4f, 4f, 0f, true, true, 16.5f, 10f)
-        close()
-        moveTo(19.5f, 14f)
-        arcTo(2.5f, 2.5f, 0f, true, true, 19.5f, 19f)
-        arcTo(2.5f, 2.5f, 0f, true, true, 19.5f, 14f)
-        close()
-        moveTo(9f, 16f)
-        lineTo(21f, 16f)
-        lineTo(21f, 20f)
-        lineTo(9f, 20f)
-        close()
-    }
-    path(
-        stroke = SolidColor(Color.Black),
-        strokeLineWidth = 1.4f,
-        strokeLineCap = StrokeCap.Round
-    ) {
-        moveTo(8f, 2f)
-        lineTo(8f, 4f)
-        moveTo(2f, 8f)
-        lineTo(4f, 8f)
-        moveTo(3.8f, 3.8f)
-        lineTo(5.2f, 5.2f)
-        moveTo(12.2f, 3.8f)
-        lineTo(10.8f, 5.2f)
-    }
-}.build()
-
-/**
- * Partly cloudy, night: crescent moon top-left + cloud bottom-right —
- * the ic_widget_partly layout with the sun swapped for the crescent
- * from ic_widget_moon (same two-disc evenOdd construction, smaller).
- * The old mapping rendered this as a plain moon, indistinguishable
- * from clear. The moon and the cloud are separate paths because the
- * crescent needs EvenOdd fill while the cloud needs NonZero.
- */
-private val PartlyCloudyNightIcon: ImageVector = ImageVector.Builder(
-    name = "PartlyCloudyNight",
-    defaultWidth = 24.dp,
-    defaultHeight = 24.dp,
-    viewportWidth = 24f,
-    viewportHeight = 24f
-).apply {
-    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
-        // Crescent moon, top-left.
-        moveTo(7.5f, 3.3f)
-        arcTo(4.2f, 4.2f, 0f, true, true, 7.5f, 11.7f)
-        arcTo(4.2f, 4.2f, 0f, true, true, 7.5f, 3.3f)
-        close()
-        moveTo(9.6f, 2.8f)
-        arcTo(3.6f, 3.6f, 0f, true, true, 9.6f, 10f)
-        arcTo(3.6f, 3.6f, 0f, true, true, 9.6f, 2.8f)
-        close()
-    }
-    path(fill = SolidColor(Color.Black), pathFillType = PathFillType.NonZero) {
-        // Cloud, bottom-right (same geometry as ic_widget_partly).
-        moveTo(12f, 12.5f)
-        arcTo(3.5f, 3.5f, 0f, true, true, 12f, 19.5f)
-        arcTo(3.5f, 3.5f, 0f, true, true, 12f, 12.5f)
-        close()
-        moveTo(16.5f, 10f)
-        arcTo(4f, 4f, 0f, true, true, 16.5f, 18f)
-        arcTo(4f, 4f, 0f, true, true, 16.5f, 10f)
-        close()
-        moveTo(19.5f, 14f)
-        arcTo(2.5f, 2.5f, 0f, true, true, 19.5f, 19f)
-        arcTo(2.5f, 2.5f, 0f, true, true, 19.5f, 14f)
-        close()
-        moveTo(9f, 16f)
-        lineTo(21f, 16f)
-        lineTo(21f, 20f)
-        lineTo(9f, 20f)
-        close()
-    }
-}.build()
-
 fun getWeatherIcon(condition: WeatherCondition, isDaytime: Boolean = true): ImageVector {
     // Mirrored (names, not vectors) by WeatherMappers.hourlyCellIconName
     // for the per-cell diagnostic log — change both together.
+    // WS4000 illustrated glyphs (Build 1, v0.5.0): every branch returns
+    // one of the Ws4000* vectors in Ws4000Icons.kt — no Material weather
+    // icon is reachable from here (pinned by Ws4000IconsTest).
     return when (condition) {
-        WeatherCondition.ClearDay -> if (isDaytime) Icons.Default.WbSunny else Icons.Default.DarkMode
-        WeatherCondition.ClearNight -> Icons.Default.DarkMode
+        WeatherCondition.ClearDay -> if (isDaytime) Ws4000SunIcon else Ws4000MoonIcon
+        WeatherCondition.ClearNight -> Ws4000MoonIcon
         // Partly cloudy is day/night-driven, not variant-driven: the
         // two variants share the display name "Partly Cloudy", and the
         // glyph must show sun+cloud by day and moon+cloud by night so
         // partly is never identical to clear (widget-audit item 7c).
         WeatherCondition.PartlyCloudyDay,
-        WeatherCondition.PartlyCloudyNight -> if (isDaytime) PartlyCloudyDayIcon else PartlyCloudyNightIcon
-        WeatherCondition.Cloudy -> Icons.Default.Cloud
+        WeatherCondition.PartlyCloudyNight -> if (isDaytime) Ws4000PartlyDayIcon else Ws4000PartlyNightIcon
+        WeatherCondition.Cloudy -> Ws4000CloudIcon
         // Fog/haze is cloud + lines, never a plain overcast cloud
         // (widget-audit item 7c).
-        WeatherCondition.Fog, WeatherCondition.Haze -> FogIcon
-        WeatherCondition.Drizzle, WeatherCondition.Rain, WeatherCondition.HeavyRain -> Icons.Default.WaterDrop
-        WeatherCondition.Thunderstorm -> Icons.Default.Thunderstorm
+        WeatherCondition.Fog, WeatherCondition.Haze -> Ws4000FogIcon
+        WeatherCondition.Drizzle, WeatherCondition.Rain, WeatherCondition.HeavyRain -> Ws4000RainIcon
+        WeatherCondition.Thunderstorm -> Ws4000ThunderstormIcon
         // Snow/sleet/freezing rain is a snowflake, never a raindrop
         // (widget-audit item 7c).
-        WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.FreezingRain -> Icons.Default.AcUnit
-        WeatherCondition.Windy -> Icons.Default.Air
-        WeatherCondition.Unknown -> if (isDaytime) Icons.Default.WbSunny else Icons.Default.NightsStay
+        WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.FreezingRain -> Ws4000SnowIcon
+        WeatherCondition.Windy -> Ws4000WindIcon
+        WeatherCondition.Unknown -> if (isDaytime) Ws4000SunIcon else Ws4000NightsStayIcon
     }
 }

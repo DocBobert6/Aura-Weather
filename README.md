@@ -6,6 +6,11 @@ The look is the classic late-90s / early-2000s Weather Channel local forecast �
 
 ## Status
 
+0.5.0 — tag `v0.5.0` (`versionName "0.5.0"` / `versionCode 20` in
+`app/build.gradle.kts`), arm64-only APK. UI Perfection Build 1:
+animated WeatherStar 4000 icons everywhere (hero, hourly strip,
+daily rows, map labels, Sun & Moon, widgets static bright state),
+and daily rows show the full condition word where it fits.
 0.4.3 — tag `v0.4.3` (`versionName "0.4.3"` / `versionCode 19` in
 `app/build.gradle.kts`), arm64-only APK. Widget audit #4 fixes: the
 main widget loads again, the strip keeps its proper size in tall

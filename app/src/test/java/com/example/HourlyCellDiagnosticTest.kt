@@ -83,7 +83,7 @@ class HourlyCellDiagnosticTest {
         val line = WeatherMappers.hourlyCellDiagnostic(point, zone)
         assertEquals(
             "hourly cell hour=2026-11-17 02:00 source=NWS wmo=n/a raw=\"Partly Cloudy\" " +
-                "condition=PartlyCloudyNight icon=PartlyCloudyNightIcon",
+                "condition=PartlyCloudyNight icon=Ws4000PartlyNight",
             line
         )
     }
@@ -100,14 +100,14 @@ class HourlyCellDiagnosticTest {
         val line = WeatherMappers.hourlyCellDiagnostic(point, zone)
         assertEquals(
             "hourly cell hour=2026-11-17 02:00 source=OpenMeteo wmo=0 " +
-                "condition=ClearNight icon=DarkMode",
+                "condition=ClearNight icon=Ws4000Moon",
             line
         )
     }
 
     @Test
     fun testDiagnosticCarriesMappedConditionAndIcon() {
-        // A cloudy NWS hour logs the cloud condition AND the plain-cloud
+        // A cloudy NWS hour logs the cloud condition AND the Ws4000Cloud
         // icon name — the pair that decides whether the strip is lying.
         val point = basePoint(
             condition = WeatherCondition.Cloudy,
@@ -116,7 +116,7 @@ class HourlyCellDiagnosticTest {
         )
         val line = WeatherMappers.hourlyCellDiagnostic(point, zone)
         assertTrue(line.contains("condition=Cloudy"))
-        assertTrue(line.contains("icon=Cloud"))
+        assertTrue(line.contains("icon=Ws4000Cloud"))
         assertTrue(line.contains("raw=\"Mostly Cloudy\""))
     }
 
@@ -126,58 +126,58 @@ class HourlyCellDiagnosticTest {
 
     @Test
     fun testIconNameClearDayAndNight() {
-        assertEquals("WbSunny", WeatherMappers.hourlyCellIconName(WeatherCondition.ClearDay, true))
-        // ClearDay at night is DarkMode in the app (not Sunny).
-        assertEquals("DarkMode", WeatherMappers.hourlyCellIconName(WeatherCondition.ClearDay, false))
-        assertEquals("DarkMode", WeatherMappers.hourlyCellIconName(WeatherCondition.ClearNight, false))
-        assertEquals("DarkMode", WeatherMappers.hourlyCellIconName(WeatherCondition.ClearNight, true))
+        assertEquals("Ws4000Sun", WeatherMappers.hourlyCellIconName(WeatherCondition.ClearDay, true))
+        // ClearDay at night is Ws4000Moon in the app (not Sunny).
+        assertEquals("Ws4000Moon", WeatherMappers.hourlyCellIconName(WeatherCondition.ClearDay, false))
+        assertEquals("Ws4000Moon", WeatherMappers.hourlyCellIconName(WeatherCondition.ClearNight, false))
+        assertEquals("Ws4000Moon", WeatherMappers.hourlyCellIconName(WeatherCondition.ClearNight, true))
     }
 
     @Test
     fun testIconNamePartlyCloudyDayAndNight() {
         assertEquals(
-            "PartlyCloudyDayIcon",
+            "Ws4000PartlyDay",
             WeatherMappers.hourlyCellIconName(WeatherCondition.PartlyCloudyDay, true)
         )
         assertEquals(
-            "PartlyCloudyNightIcon",
+            "Ws4000PartlyNight",
             WeatherMappers.hourlyCellIconName(WeatherCondition.PartlyCloudyNight, false)
         )
         // The variants share the display name; the icon follows day/night,
         // not the variant — so a night cell never gets the day glyph.
         assertEquals(
-            "PartlyCloudyNightIcon",
+            "Ws4000PartlyNight",
             WeatherMappers.hourlyCellIconName(WeatherCondition.PartlyCloudyDay, false)
         )
         assertEquals(
-            "PartlyCloudyDayIcon",
+            "Ws4000PartlyDay",
             WeatherMappers.hourlyCellIconName(WeatherCondition.PartlyCloudyNight, true)
         )
     }
 
     @Test
     fun testIconNameCloudFogAndWind() {
-        assertEquals("Cloud", WeatherMappers.hourlyCellIconName(WeatherCondition.Cloudy, true))
-        assertEquals("Cloud", WeatherMappers.hourlyCellIconName(WeatherCondition.Cloudy, false))
-        assertEquals("FogIcon", WeatherMappers.hourlyCellIconName(WeatherCondition.Fog, true))
-        assertEquals("FogIcon", WeatherMappers.hourlyCellIconName(WeatherCondition.Haze, false))
-        assertEquals("Air", WeatherMappers.hourlyCellIconName(WeatherCondition.Windy, true))
+        assertEquals("Ws4000Cloud", WeatherMappers.hourlyCellIconName(WeatherCondition.Cloudy, true))
+        assertEquals("Ws4000Cloud", WeatherMappers.hourlyCellIconName(WeatherCondition.Cloudy, false))
+        assertEquals("Ws4000Fog", WeatherMappers.hourlyCellIconName(WeatherCondition.Fog, true))
+        assertEquals("Ws4000Fog", WeatherMappers.hourlyCellIconName(WeatherCondition.Haze, false))
+        assertEquals("Ws4000Wind", WeatherMappers.hourlyCellIconName(WeatherCondition.Windy, true))
     }
 
     @Test
     fun testIconNamePrecipAndStorm() {
-        assertEquals("WaterDrop", WeatherMappers.hourlyCellIconName(WeatherCondition.Drizzle, true))
-        assertEquals("WaterDrop", WeatherMappers.hourlyCellIconName(WeatherCondition.Rain, true))
-        assertEquals("WaterDrop", WeatherMappers.hourlyCellIconName(WeatherCondition.HeavyRain, true))
-        assertEquals("Thunderstorm", WeatherMappers.hourlyCellIconName(WeatherCondition.Thunderstorm, true))
-        assertEquals("AcUnit", WeatherMappers.hourlyCellIconName(WeatherCondition.Snow, true))
-        assertEquals("AcUnit", WeatherMappers.hourlyCellIconName(WeatherCondition.Sleet, true))
-        assertEquals("AcUnit", WeatherMappers.hourlyCellIconName(WeatherCondition.FreezingRain, true))
+        assertEquals("Ws4000Rain", WeatherMappers.hourlyCellIconName(WeatherCondition.Drizzle, true))
+        assertEquals("Ws4000Rain", WeatherMappers.hourlyCellIconName(WeatherCondition.Rain, true))
+        assertEquals("Ws4000Rain", WeatherMappers.hourlyCellIconName(WeatherCondition.HeavyRain, true))
+        assertEquals("Ws4000Thunderstorm", WeatherMappers.hourlyCellIconName(WeatherCondition.Thunderstorm, true))
+        assertEquals("Ws4000Snow", WeatherMappers.hourlyCellIconName(WeatherCondition.Snow, true))
+        assertEquals("Ws4000Snow", WeatherMappers.hourlyCellIconName(WeatherCondition.Sleet, true))
+        assertEquals("Ws4000Snow", WeatherMappers.hourlyCellIconName(WeatherCondition.FreezingRain, true))
     }
 
     @Test
-    fun testIconNameUnknownFallsBackToSunOrMoon() {
-        assertEquals("WbSunny", WeatherMappers.hourlyCellIconName(WeatherCondition.Unknown, true))
-        assertEquals("NightsStay", WeatherMappers.hourlyCellIconName(WeatherCondition.Unknown, false))
+    fun testIconNameUnknownFallsBackToSunOrNightsStay() {
+        assertEquals("Ws4000Sun", WeatherMappers.hourlyCellIconName(WeatherCondition.Unknown, true))
+        assertEquals("Ws4000NightsStay", WeatherMappers.hourlyCellIconName(WeatherCondition.Unknown, false))
     }
 }

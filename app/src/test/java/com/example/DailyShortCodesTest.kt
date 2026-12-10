@@ -58,13 +58,18 @@ class DailyShortCodesTest {
         }
         assertEquals(8, widest)
         val widestWidthDp = widest * advanceDpPerChar
-        // The condition column is 83dp on a 411dp screen (16dp list
-        // padding + 18dp card padding + 252dp fixed columns). The widest
-        // code must fit it with room to spare.
-        assertTrue("widest code renders $widestWidthDp dp, over the 83dp column", widestWidthDp < 83.0)
-        // And the full names it replaces would NOT have fit: the longest
-        // full name is 13 chars ("PARTLY CLOUDY", "THUNDERSTORMS" is 13
-        // before uppercasing is irrelevant — length is what matters).
-        assertTrue("13 chars at 14sp must exceed the column", 13 * advanceDpPerChar > 83.0)
+        // Build 1 column budget (see DailyShortCodes.kt): the condition
+        // column is screen width - 302dp (32dp list padding + 28dp card
+        // padding + 238dp fixed columns + 4dp end padding) — 109dp on a
+        // 411dp screen, 58dp on a 360dp screen. The widest code must fit
+        // even the tighter 360dp column.
+        assertTrue("widest code renders $widestWidthDp dp, over the 58dp 360dp column", widestWidthDp < 58.0)
+        // And the full names it replaces would NOT have fit at 360dp:
+        // the longest full name is 13 chars ("PARTLY CLOUDY",
+        // "FREEZING RAIN").
+        assertTrue("13 chars at 14sp must exceed the 58dp column", 13 * advanceDpPerChar > 58.0)
+        // But at 411dp the same 13 chars DO fit now (109dp column) —
+        // that is the point of the Build 1 trims.
+        assertTrue("13 chars at 14sp must fit the 109dp column", 13 * advanceDpPerChar < 109.0)
     }
 }

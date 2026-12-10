@@ -528,11 +528,11 @@ class WeatherRepository(
         // stay: they show what each provider returned; these lines show
         // what each cell became. Debug only, tag WeatherRepository.
         // Decision rule on device: if 02:00/03:00 log source=NWS with
-        // raw="Partly Cloudy" and icon=PartlyCloudyNightIcon (or
-        // source=OpenMeteo wmo=0 icon=DarkMode) yet the strip still shows
+        // raw="Partly Cloudy" and icon=Ws4000PartlyNight (or
+        // source=OpenMeteo wmo=0 icon=Ws4000Moon) yet the strip still shows
         // a plain cloud, the bug is downstream of the model (icon/strip/
         // stale cache), not the mapping. If they log condition=Cloudy
-        // icon=Cloud, the mapping (or the NWS text itself) is still the
+        // icon=Ws4000Cloud, the mapping (or the NWS text itself) is still the
         // cause — the fix did not take effect or the text genuinely says
         // cloudy.
         hourlyList.forEach { point ->

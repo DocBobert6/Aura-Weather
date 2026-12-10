@@ -206,7 +206,7 @@ class WidgetAudit4ItemETest {
         )
         assertEquals(
             "hourly cell hour=2026-11-28 18:00 source=NWS wmo=n/a " +
-                "raw=\"Mostly Cloudy\" condition=Cloudy icon=Cloud",
+                "raw=\"Mostly Cloudy\" condition=Cloudy icon=Ws4000Cloud",
             line
         )
     }
@@ -221,12 +221,12 @@ class WidgetAudit4ItemETest {
         )
         assertEquals(
             "hourly cell hour=2026-11-28 20:00 source=NWS wmo=n/a " +
-                "raw=\"Mostly Cloudy\" condition=Cloudy icon=Cloud",
+                "raw=\"Mostly Cloudy\" condition=Cloudy icon=Ws4000Cloud",
             eight
         )
         assertEquals(
             "hourly cell hour=2026-11-28 21:00 source=NWS wmo=n/a " +
-                "raw=\"Mostly Cloudy\" condition=Cloudy icon=Cloud",
+                "raw=\"Mostly Cloudy\" condition=Cloudy icon=Ws4000Cloud",
             nine
         )
     }
@@ -252,7 +252,7 @@ class WidgetAudit4ItemETest {
         val screenshotLine = WeatherMappers.hourlyCellDiagnostic(screenshotPoint, zone)
         assertEquals(
             "hourly cell hour=2026-11-28 18:00 source=UNKNOWN wmo=n/a " +
-                "condition=PartlyCloudyNight icon=PartlyCloudyNightIcon",
+                "condition=PartlyCloudyNight icon=Ws4000PartlyNight",
             screenshotLine
         )
         // The two worlds differ exactly where the mapper's input differs:
@@ -262,7 +262,7 @@ class WidgetAudit4ItemETest {
             probePoint(sixPm, 8.33, "Mostly Cloudy"), zone
         )
         assertNotEquals(probeLine, screenshotLine)
-        assertTrue(probeLine.contains("condition=Cloudy icon=Cloud"))
-        assertTrue(screenshotLine.contains("condition=PartlyCloudyNight icon=PartlyCloudyNightIcon"))
+        assertTrue(probeLine.contains("condition=Cloudy icon=Ws4000Cloud"))
+        assertTrue(screenshotLine.contains("condition=PartlyCloudyNight icon=Ws4000PartlyNight"))
     }
 }

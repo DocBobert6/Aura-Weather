@@ -3,13 +3,33 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Rain: the app's Material icon, verbatim (Icons.Default.WaterDrop
-         in HomeScreen.getWeatherIcon — Google Material Icons, baseline
-         theme, Apache 2.0). The old drawable was a cloud + three
-         drops; the app shows a single teardrop, so the widget now
-         does too. White-filled so RemoteViews tints it via
-         setColorFilter. -->
+    <!-- WS4000 illustrated glyph, Build 1 (0.5.0) — Aura's own redraw in the emulator's style (chunky black outline, shaded), NOT a lift of the emulator's GIFs. Bright state of the two-state shimmer (650 ms): widgets are static (RemoteViews cannot animate), so they always show the bright state. The drawable carries its own colours — the widget render path does NOT tint it (see WidgetRemoteViews).
+         Drizzle / rain / heavy rain: small grey cloud + three blue rain streaks at full length (bright state, 650 ms). -->
+    <path
+        android:fillColor="#C9CDD3"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.1"
+        android:strokeLineJoin="round"
+        android:pathData="M 4.5 14 L 4.5 9.5 A 3.5 3.5 0 0 1 9.01 6.15 A 4.5 4.5 0 1 1 17.97 7.04 A 3 3 0 0 1 20.5 10 L 20.5 14 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M12 2c-5.33 4.55-8 8.48-8 11.8c0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8M7.83 14c.37 0 .67.26.74.62c.41 2.22 2.28 2.98 3.64 2.87c.43-.02.79.32.79.75c0 .4-.32.73-.72.75c-2.13.13-4.62-1.09-5.19-4.12a.75.75 0 0 1 .74-.87" />
+        android:pathData="M 9.5 6.8 A 1.8 1 0 1 1 9.5 8.8 A 1.8 1 0 1 1 9.5 6.8 Z" />
+    <path
+        android:fillColor="#5B9BD5"
+        android:strokeColor="#000000"
+        android:strokeWidth="0.8"
+        android:strokeLineJoin="round"
+        android:pathData="M 7.5 15.5 L 9.7 15.5 L 8.2 21 L 6 21 Z" />
+    <path
+        android:fillColor="#5B9BD5"
+        android:strokeColor="#000000"
+        android:strokeWidth="0.8"
+        android:strokeLineJoin="round"
+        android:pathData="M 11.5 15.5 L 13.7 15.5 L 12.2 21 L 10 21 Z" />
+    <path
+        android:fillColor="#5B9BD5"
+        android:strokeColor="#000000"
+        android:strokeWidth="0.8"
+        android:strokeLineJoin="round"
+        android:pathData="M 15.5 15.5 L 17.7 15.5 L 16.2 21 L 14 21 Z" />
 </vector>

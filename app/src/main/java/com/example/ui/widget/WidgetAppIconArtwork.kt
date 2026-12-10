@@ -3,38 +3,54 @@ package com.example.ui.widget
 import com.example.domain.model.WeatherCondition
 
 /**
- * Widget audit #4, item D: the widget draws the SAME artwork as the app.
+ * Widget audit #4, item D, as rebuilt by Build 1 (0.5.0): the widget
+ * draws the SAME artwork as the app — now the WS4000 illustrated set,
+ * not the Material icons.
  *
- * The mismatch it closes: the widget used its own simplified 24dp icon
- * set (an 8-ray sun, a two-disc crescent, a three-disc cloud, cloud +
- * drops / flakes / bolt) while the app renders Material filled icons
- * (WbSunny, DarkMode, Cloud, WaterDrop, Thunderstorm, AcUnit, Air)
- * plus three custom vectors (Fog, PartlyCloudyDay, PartlyCloudyNight)
- * in HomeScreen.getWeatherIcon — different artwork for the same
- * conditions, and two conditions with no widget artwork at all (Windy
- * read as a cloud; Unknown at night read as the plain moon).
+ * The 0.4.3 mismatch this file closed is gone with the artwork it
+ * pinned: the widget used the app's Material filled icons (WbSunny,
+ * DarkMode, Cloud, WaterDrop, Thunderstorm, AcUnit, Air) plus three
+ * custom vectors, all white-filled so the widget render path could
+ * tint them. Build 1 replaces both sides with illustrated WS4000-style
+ * glyphs (chunky black outline, shaded — sun with triangular rays,
+ * moon disc + stars, cloud + blue rain streaks, cloud + snowflakes,
+ * cloud + rain + lightning bolt, outlined wind lines), redrawn by Aura
+ * in that style, never lifted from the emulator's GIFs.
  *
- * The fix is replaced drawables, not a new render path: each
- * `ic_widget_*` drawable now carries the app's exact geometry (the
- * Material icons' path data verbatim, Google Material Icons baseline
- * theme, Apache 2.0; the three custom vectors' geometry verbatim from
- * the widget drawables they were built from — see HomeScreen.kt).
- * The widget still renders drawables (main via setImageViewResource +
- * setColorFilter, strip via renderIconBitmap + setTint), still white-
- * filled so the existing tinting (yellow sun, white everything else)
- * works unchanged, and still at 44dp / 28dp at DEFAULT scale.
+ * Two consequences of the redraw, both pinned by tests:
+ *
+ * - The drawables carry their OWN colours (yellow sun, grey cloud,
+ *   blue rain, black outlines). The old render path tinted every icon
+ *   monochrome (yellow sun, white everything else) via setColorFilter
+ *   / setTint — a tint would flatten the illustrated art to one
+ *   colour and destroy the black outline, so WidgetRemoteViews no
+ *   longer tints condition icons at all. A drawable with a baked-in
+ *   colour is now correct, and the old all-white rule is inverted:
+ *   every drawable must carry the WS4000 palette with a black outline.
+ * - Widgets are STATIC (RemoteViews cannot animate), so every
+ *   drawable is the BRIGHT state of the emulator's two-state shimmer
+ *   (650 ms bright / 260 ms dim, ~1 Hz): the sun at full yellow, the
+ *   rain streaks at full length in the lower position, the bolt fully
+ *   lit. [AppIconArtwork.brightState] names what bright means for
+ *   each glyph, and the drawable XMLs carry a "Bright state" marker.
  *
  * This file is the pure, unit-testable half of that fix (no Android,
  * no Compose — getWeatherIcon itself is Compose and CI-only):
  *
  * - [AppIconArtwork] names the app's icon for a condition and the
- *   widget drawable that carries the identical 24x24 geometry, with
- *   the exact `android:pathData` strings of that drawable, so a test
- *   can prove the shipped XML matches the app's vector by
- *   path/geometry, not just by name.
+ *   widget drawable that carries the identical glyph, with the exact
+ *   `android:pathData` strings of that drawable, so a test can prove
+ *   the shipped XML matches the app's vector by path/geometry, not
+ *   just by name.
  * - [appIconArtworkFor] mirrors `getWeatherIcon`'s branches (same
  *   day/night splits — the mirror pattern `hourlyCellIconName` in
- *   WeatherMappers already uses for the same function).
+ *   WeatherMappers already uses for the same function). The
+ *   [appIconName] strings ARE the pure mirror's names
+ *   (`hourlyCellIconName` — the in-app vector names minus the
+ *   "Icon" suffix), so the cross-check test can prove the two
+ *   mirrors name the same artwork for every pair; if the in-app
+ *   side renames a vector, align these strings (and only these
+ *   strings) — the branches and the widget agreement do not change.
  * - [WidgetConditionIcon.appArtwork] maps the widget's selection to
  *   the same artwork, so a test can prove the widget's
  *   [conditionToWidgetIcon] and the app's `getWeatherIcon` agree for
@@ -45,102 +61,158 @@ import com.example.domain.model.WeatherCondition
  * vice versa); WidgetAppIconArtworkTest pins every branch.
  */
 enum class AppIconArtwork(
-    /** The icon the app renders: a Material icon name, or a custom vector name. */
+    /** The icon the app renders: the Build 1 WS4000 vector name. */
     val appIconName: String,
-    /** Widget drawable file (res/drawable, without ".xml") carrying the identical geometry. */
+    /** Widget drawable file (res/drawable, without ".xml") carrying the identical glyph. */
     val widgetDrawableName: String,
     /** `android:pathData` of the drawable's fill paths, in file order. */
     val fillPathData: List<String>,
-    /** `android:pathData` of the drawable's stroke paths, in file order (empty when none). */
+    /** `android:pathData` of the drawable's stroke-only paths, in file order (empty when none). */
     val strokePathData: List<String> = emptyList(),
     /** True when a fill path uses `android:fillType="evenOdd"` (the crescents). */
-    val usesEvenOddFill: Boolean = false
+    val usesEvenOddFill: Boolean = false,
+    /** What the widget's static bright state shows for this glyph. */
+    val brightState: String
 ) {
-    WbSunny(
-        appIconName = "WbSunny",
+    Ws4000Sun(
+        appIconName = "Ws4000Sun",
         widgetDrawableName = "ic_widget_sunny",
         fillPathData = listOf(
-            "m6.76 4.84l-1.8-1.79l-1.41 1.41l1.79 1.79zM4 10.5H1v2h3zm9-9.95h-2V3.5h2zm7.45 3.91l-1.41-1.41l-1.79 1.79l1.41 1.41zm-3.21 13.7l1.79 1.8l1.41-1.41l-1.8-1.79zM20 10.5v2h3v-2zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6s6-2.69 6-6s-2.69-6-6-6m-1 16.95h2V19.5h-2zm-7.45-3.91l1.41 1.41l1.79-1.8l-1.41-1.41z"
-        )
+            "M 12 1.5 L 13.5 5.4 L 10.5 5.4 Z M 19.42 4.58 L 17.73 8.39 L 15.61 6.27 Z M 22.5 12 L 18.6 13.5 L 18.6 10.5 Z M 19.42 19.42 L 15.61 17.73 L 17.73 15.61 Z M 12 22.5 L 10.5 18.6 L 13.5 18.6 Z M 4.58 19.42 L 6.27 15.61 L 8.39 17.73 Z M 1.5 12 L 5.4 10.5 L 5.4 13.5 Z M 4.58 4.58 L 8.39 6.27 L 6.27 8.39 Z",
+            "M 12 6.4 A 5.6 5.6 0 1 1 12 17.6 A 5.6 5.6 0 1 1 12 6.4 Z",
+            "M 10 8.5 A 2.2 1.5 0 1 1 10 11.5 A 2.2 1.5 0 1 1 10 8.5 Z"
+        ),
+        brightState = "sun disc + triangular rays at full yellow (650 ms bright state)"
     ),
-    DarkMode(
-        appIconName = "DarkMode",
+    Ws4000Moon(
+        appIconName = "Ws4000Moon",
         widgetDrawableName = "ic_widget_moon",
         fillPathData = listOf(
-            "M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26a5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1"
-        )
+            "M 11 4 A 7 7 0 1 1 11 18 A 7 7 0 1 1 11 4 Z",
+            "M 14.48 4.96 A 7 7 0 0 1 14.48 17.04 A 2.2 6.06 0 0 1 14.48 4.96 Z",
+            "M 19 2.8 L 19.42 4.08 L 20.7 4.5 L 19.42 4.92 L 19 6.2 L 18.58 4.92 L 17.3 4.5 L 18.58 4.08 Z",
+            "M 19.5 14.1 L 19.85 15.15 L 20.9 15.5 L 19.85 15.85 L 19.5 16.9 L 19.15 15.85 L 18.1 15.5 L 19.15 15.15 Z",
+            "M 4.5 3.8 L 4.82 4.68 L 5.7 5 L 4.82 5.32 L 4.5 6.2 L 4.18 5.32 L 3.3 5 L 4.18 4.68 Z"
+        ),
+        brightState = "moon disc + three stars at full brightness (650 ms bright state)"
     ),
-    NightsStay(
-        appIconName = "NightsStay",
+    Ws4000NightsStay(
+        appIconName = "Ws4000NightsStay",
         widgetDrawableName = "ic_widget_nights_stay",
         fillPathData = listOf(
-            "M11.1 12.08c-2.33-4.51-.5-8.48.53-10.07C6.27 2.2 1.98 6.59 1.98 12c0 .14.02.28.02.42.62-.27 1.29-.42 2-.42 1.66 0 3.18.83 4.1 2.15A4.01 4.01 0 0111 18c0 1.52-.87 2.83-2.12 3.51.98.32 2.03.5 3.11.5 3.5 0 6.58-1.8 8.37-4.52-2.36.23-6.98-.97-9.26-5.41z",
-            "M7 16h-.18C6.4 14.84 5.3 14 4 14c-1.66 0-3 1.34-3 3s1.34 3 3 3h3c1.1 0 2-.9 2-2s-.9-2-2-2z"
-        )
+            "M 10 4.5 A 6.5 6.5 0 1 1 10 17.5 A 6.5 6.5 0 1 1 10 4.5 Z M 13 3.6 A 5.6 5.6 0 1 1 13 14.8 A 5.6 5.6 0 1 1 13 3.6 Z",
+            "M 18.5 14.2 L 19.17 16.33 L 21.3 17 L 19.17 17.67 L 18.5 19.8 L 17.83 17.67 L 15.7 17 L 17.83 16.33 Z"
+        ),
+        strokePathData = listOf(
+            "M 9.96 4.5 A 6.5 6.5 0 1 0 15.71 14.1 A 5.6 5.6 0 1 0 9.96 4.5 Z"
+        ),
+        usesEvenOddFill = true,
+        brightState = "crescent + one large star at full brightness (650 ms bright state)"
     ),
-    PartlyCloudyDay(
-        appIconName = "PartlyCloudyDayIcon",
+    Ws4000PartlyDay(
+        appIconName = "Ws4000PartlyDay",
         widgetDrawableName = "ic_widget_partly",
         fillPathData = listOf(
-            "M8 5.5 A2.5 2.5 0 1 1 8 10.5 A2.5 2.5 0 1 1 8 5.5 Z M12 12.5 A3.5 3.5 0 1 1 12 19.5 A3.5 3.5 0 1 1 12 12.5 Z M16.5 10 A4 4 0 1 1 16.5 18 A4 4 0 1 1 16.5 10 Z M19.5 14 A2.5 2.5 0 1 1 19.5 19 A2.5 2.5 0 1 1 19.5 14 Z M9 16 L21 16 L21 20 L9 20 Z"
+            "M 17 1.4 L 18.15 3.3 L 15.85 3.3 Z M 20.61 2.89 L 20.08 5.05 L 18.45 3.42 Z M 22.1 6.5 L 20.2 7.65 L 20.2 5.35 Z M 20.61 10.11 L 18.45 9.58 L 20.08 7.95 Z M 17 11.6 L 15.85 9.7 L 18.15 9.7 Z M 13.39 10.11 L 13.92 7.95 L 15.55 9.58 Z M 11.9 6.5 L 13.8 5.35 L 13.8 7.65 Z M 13.39 2.89 L 15.55 3.42 L 13.92 5.05 Z",
+            "M 17 3.9 A 2.6 2.6 0 1 1 17 9.1 A 2.6 2.6 0 1 1 17 3.9 Z",
+            "M 16.2 5.05 A 1.1 0.75 0 1 1 16.2 6.55 A 1.1 0.75 0 1 1 16.2 5.05 Z",
+            "M 6.8 19.5 L 6.8 15.5 A 3.2 3.2 0 0 1 10.5 12.34 A 4 4 0 1 1 18.49 12.7 A 2.8 2.8 0 0 1 21.3 15.5 L 21.3 19.5 Z",
+            "M 10.5 12.8 A 1.8 1 0 1 1 10.5 14.8 A 1.8 1 0 1 1 10.5 12.8 Z",
+            "M 17 17.3 A 2 1 0 1 1 17 19.3 A 2 1 0 1 1 17 17.3 Z"
         ),
-        strokePathData = listOf(
-            "M8 2 L8 4 M2 8 L4 8 M3.8 3.8 L5.2 5.2 M12.2 3.8 L10.8 5.2"
-        )
+        brightState = "rayed sun + cloud at full brightness (650 ms bright state)"
     ),
-    PartlyCloudyNight(
-        appIconName = "PartlyCloudyNightIcon",
+    Ws4000PartlyNight(
+        appIconName = "Ws4000PartlyNight",
         widgetDrawableName = "ic_widget_partly_night",
         fillPathData = listOf(
-            "M7.5 3.3 A4.2 4.2 0 1 1 7.5 11.7 A4.2 4.2 0 1 1 7.5 3.3 Z M9.6 2.8 A3.6 3.6 0 1 1 9.6 10 A3.6 3.6 0 1 1 9.6 2.8 Z",
-            "M12 12.5 A3.5 3.5 0 1 1 12 19.5 A3.5 3.5 0 1 1 12 12.5 Z M16.5 10 A4 4 0 1 1 16.5 18 A4 4 0 1 1 16.5 10 Z M19.5 14 A2.5 2.5 0 1 1 19.5 19 A2.5 2.5 0 1 1 19.5 14 Z M9 16 L21 16 L21 20 L9 20 Z"
-        ),
-        usesEvenOddFill = true
-    ),
-    Cloud(
-        appIconName = "Cloud",
-        widgetDrawableName = "ic_widget_cloud",
-        fillPathData = listOf(
-            "M19.35 10.04A7.49 7.49 0 0012 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 000 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"
-        )
-    ),
-    Fog(
-        appIconName = "FogIcon",
-        widgetDrawableName = "ic_widget_fog",
-        fillPathData = listOf(
-            "M8 6.5 A3.5 3.5 0 1 1 8 13.5 A3.5 3.5 0 1 1 8 6.5 Z M13.5 3.5 A4.5 4.5 0 1 1 13.5 12.5 A4.5 4.5 0 1 1 13.5 3.5 Z M17.5 8 A3 3 0 1 1 17.5 14 A3 3 0 1 1 17.5 8 Z M5 10.5 L19 10.5 L19 15 L5 15 Z"
+            "M 17 2.9 A 3.6 3.6 0 1 1 17 10.1 A 3.6 3.6 0 1 1 17 2.9 Z M 19.2 2 A 3 3 0 1 1 19.2 8 A 3 3 0 1 1 19.2 2 Z",
+            "M 5.5 2.9 L 5.89 4.11 L 7.1 4.5 L 5.89 4.89 L 5.5 6.1 L 5.11 4.89 L 3.9 4.5 L 5.11 4.11 Z",
+            "M 6.8 19.5 L 6.8 15.5 A 3.2 3.2 0 0 1 10.5 12.34 A 4 4 0 1 1 18.49 12.7 A 2.8 2.8 0 0 1 21.3 15.5 L 21.3 19.5 Z",
+            "M 10.5 12.8 A 1.8 1 0 1 1 10.5 14.8 A 1.8 1 0 1 1 10.5 12.8 Z",
+            "M 17 17.3 A 2 1 0 1 1 17 19.3 A 2 1 0 1 1 17 17.3 Z"
         ),
         strokePathData = listOf(
-            "M5 17.5 L19 17.5 M7 20 L17 20 M9 22.5 L15 22.5"
-        )
+            "M 17.06 2.9 A 3.6 3.6 0 1 0 20.37 7.76 A 3 3 0 1 0 17.06 2.9 Z"
+        ),
+        usesEvenOddFill = true,
+        brightState = "crescent moon + star + cloud at full brightness (650 ms bright state)"
     ),
-    WaterDrop(
-        appIconName = "WaterDrop",
+    Ws4000Cloud(
+        appIconName = "Ws4000Cloud",
+        widgetDrawableName = "ic_widget_cloud",
+        fillPathData = listOf(
+            "M 3.3 19.5 L 3.3 14 A 4.2 4.2 0 0 1 8 9.83 A 5 5 0 1 1 17.98 10.4 A 3.6 3.6 0 0 1 21.6 14 L 21.6 19.5 Z",
+            "M 9 10.7 A 2.4 1.3 0 1 1 9 13.3 A 2.4 1.3 0 1 1 9 10.7 Z",
+            "M 16.5 16.8 A 2.6 1.2 0 1 1 16.5 19.2 A 2.6 1.2 0 1 1 16.5 16.8 Z"
+        ),
+        brightState = "grey cloud at full brightness (650 ms bright state)"
+    ),
+    Ws4000Fog(
+        appIconName = "Ws4000Fog",
+        widgetDrawableName = "ic_widget_fog",
+        fillPathData = listOf(
+            "M 4.5 14 L 4.5 9.5 A 3.5 3.5 0 0 1 9.01 6.15 A 4.5 4.5 0 1 1 17.97 7.04 A 3 3 0 0 1 20.5 10 L 20.5 14 Z",
+            "M 9.5 6.8 A 1.8 1 0 1 1 9.5 8.8 A 1.8 1 0 1 1 9.5 6.8 Z",
+            "M 5.75 16.5 L 18.25 16.5 A 0.75 0.75 0 0 1 19 17.25 L 19 17.25 A 0.75 0.75 0 0 1 18.25 18 L 5.75 18 A 0.75 0.75 0 0 1 5 17.25 L 5 17.25 A 0.75 0.75 0 0 1 5.75 16.5 Z",
+            "M 7.75 19 L 16.25 19 A 0.75 0.75 0 0 1 17 19.75 L 17 19.75 A 0.75 0.75 0 0 1 16.25 20.5 L 7.75 20.5 A 0.75 0.75 0 0 1 7 19.75 L 7 19.75 A 0.75 0.75 0 0 1 7.75 19 Z",
+            "M 9.75 21.5 L 14.25 21.5 A 0.75 0.75 0 0 1 15 22.25 L 15 22.25 A 0.75 0.75 0 0 1 14.25 23 L 9.75 23 A 0.75 0.75 0 0 1 9 22.25 L 9 22.25 A 0.75 0.75 0 0 1 9.75 21.5 Z"
+        ),
+        brightState = "cloud + three ground lines at full brightness (650 ms bright state)"
+    ),
+    Ws4000Rain(
+        appIconName = "Ws4000Rain",
         widgetDrawableName = "ic_widget_rain",
         fillPathData = listOf(
-            "M12 2c-5.33 4.55-8 8.48-8 11.8c0 4.98 3.8 8.2 8 8.2s8-3.22 8-8.2c0-3.32-2.67-7.25-8-11.8M7.83 14c.37 0 .67.26.74.62c.41 2.22 2.28 2.98 3.64 2.87c.43-.02.79.32.79.75c0 .4-.32.73-.72.75c-2.13.13-4.62-1.09-5.19-4.12a.75.75 0 0 1 .74-.87"
-        )
+            "M 4.5 14 L 4.5 9.5 A 3.5 3.5 0 0 1 9.01 6.15 A 4.5 4.5 0 1 1 17.97 7.04 A 3 3 0 0 1 20.5 10 L 20.5 14 Z",
+            "M 9.5 6.8 A 1.8 1 0 1 1 9.5 8.8 A 1.8 1 0 1 1 9.5 6.8 Z",
+            "M 7.5 15.5 L 9.7 15.5 L 8.2 21 L 6 21 Z",
+            "M 11.5 15.5 L 13.7 15.5 L 12.2 21 L 10 21 Z",
+            "M 15.5 15.5 L 17.7 15.5 L 16.2 21 L 14 21 Z"
+        ),
+        brightState = "cloud + three blue rain streaks at full length, lower position (650 ms bright state)"
     ),
-    Thunderstorm(
-        appIconName = "Thunderstorm",
+    Ws4000Storm(
+        appIconName = "Ws4000Thunderstorm",
         widgetDrawableName = "ic_widget_storm",
         fillPathData = listOf(
-            "M17.92 7.02C17.45 4.18 14.97 2 12 2 9.82 2 7.83 3.18 6.78 5.06 4.09 5.41 2 7.74 2 10.5 2 13.53 4.47 16 7.5 16h10c2.48 0 4.5-2.02 4.5-4.5a4.5 4.5 0 00-4.08-4.48zM14.8 17l-2.9 3.32 2 1L11.55 24h2.65l2.9-3.32-2-1L17.45 17zm-6 0-2.9 3.32 2 1L5.55 24H8.2l2.9-3.32-2-1L11.45 17z"
-        )
+            "M 4.8 12.5 L 4.8 8 A 3.2 3.2 0 0 1 9.04 4.97 A 4 4 0 0 1 16.99 5.75 A 2.8 2.8 0 0 1 20.3 8.5 L 20.3 12.5 Z",
+            "M 9.5 5.85 A 1.7 0.95 0 1 1 9.5 7.75 A 1.7 0.95 0 1 1 9.5 5.85 Z",
+            "M 6.5 14 L 8.5 14 L 7.1 17.5 L 5.1 17.5 Z",
+            "M 9.5 14 L 11.5 14 L 10.1 17.5 L 8.1 17.5 Z",
+            "M 14.3 13.5 L 11.3 18.8 L 13.2 18.8 L 12 21 L 16.2 16.3 L 14.2 16.3 Z"
+        ),
+        brightState = "cloud + rain streaks + bolt fully lit (650 ms bright state)"
     ),
-    AcUnit(
-        appIconName = "AcUnit",
+    Ws4000Snow(
+        appIconName = "Ws4000Snow",
         widgetDrawableName = "ic_widget_snow",
         fillPathData = listOf(
-            "M22 11h-4.17l3.24-3.24-1.41-1.42L15 11h-2V9l4.66-4.66-1.42-1.41L13 6.17V2h-2v4.17L7.76 2.93 6.34 4.34 11 9v2H9L4.34 6.34 2.93 7.76 6.17 11H2v2h4.17l-3.24 3.24 1.41 1.42L9 13h2v2l-4.66 4.66 1.42 1.41L11 17.83V22h2v-4.17l3.24 3.24 1.42-1.41L13 15v-2h2l4.66 4.66 1.41-1.42L17.83 13H22z"
-        )
+            "M 4.5 14 L 4.5 9.5 A 3.5 3.5 0 0 1 9.01 6.15 A 4.5 4.5 0 1 1 17.97 7.04 A 3 3 0 0 1 20.5 10 L 20.5 14 Z",
+            "M 9.5 6.8 A 1.8 1 0 1 1 9.5 8.8 A 1.8 1 0 1 1 9.5 6.8 Z",
+            "M 7.5 15.8 L 8.03 17.09 L 9.41 16.9 L 8.55 18 L 9.41 19.1 L 8.03 18.91 L 7.5 20.2 L 6.98 18.91 L 5.59 19.1 L 6.45 18 L 5.59 16.9 L 6.97 17.09 Z",
+            "M 12 17.3 L 12.53 18.59 L 13.91 18.4 L 13.05 19.5 L 13.91 20.6 L 12.53 20.41 L 12 21.7 L 11.47 20.41 L 10.09 20.6 L 10.95 19.5 L 10.09 18.4 L 11.47 18.59 Z",
+            "M 16.5 15.8 L 17.02 17.09 L 18.41 16.9 L 17.55 18 L 18.41 19.1 L 17.02 18.91 L 16.5 20.2 L 15.97 18.91 L 14.59 19.1 L 15.45 18 L 14.59 16.9 L 15.97 17.09 Z"
+        ),
+        brightState = "cloud + three snowflakes at full brightness (650 ms bright state)"
     ),
-    Air(
-        appIconName = "Air",
+    Ws4000Wind(
+        appIconName = "Ws4000Wind",
         widgetDrawableName = "ic_widget_windy",
-        fillPathData = listOf(
-            "M14.5 17c0 1.65-1.35 3-3 3s-3-1.35-3-3h2c0 .55.45 1 1 1s1-.45 1-1s-.45-1-1-1H2v-2h9.5c1.65 0 3 1.35 3 3M19 6.5C19 4.57 17.43 3 15.5 3S12 4.57 12 6.5h2c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S16.33 8 15.5 8H2v2h13.5c1.93 0 3.5-1.57 3.5-3.5m-.5 4.5H2v2h16.5c.83 0 1.5.67 1.5 1.5s-.67 1.5-1.5 1.5v2c1.93 0 3.5-1.57 3.5-3.5S20.43 11 18.5 11"
-        )
+        // No fill paths: the wind glyph is three wavy lines, each drawn
+        // twice (a black under-stroke for the outline, a white
+        // over-stroke for the line itself), so the same pathData
+        // appears twice in the stroke list — once per stroke.
+        fillPathData = emptyList(),
+        strokePathData = listOf(
+            "M2 8 C5 5.5 8 5.5 10.5 8 C12.5 10 15 10 16.5 8 C18 6.5 20.5 6.5 20.5 8.5 C20.5 10 19 10.8 17.8 10",
+            "M2 8 C5 5.5 8 5.5 10.5 8 C12.5 10 15 10 16.5 8 C18 6.5 20.5 6.5 20.5 8.5 C20.5 10 19 10.8 17.8 10",
+            "M2 13 C5 10.5 8.5 10.5 11 13 C13 15 15.5 15 17 13 C18.5 11.5 21 11.5 21 13",
+            "M2 13 C5 10.5 8.5 10.5 11 13 C13 15 15.5 15 17 13 C18.5 11.5 21 11.5 21 13",
+            "M2 18 C4.5 15.5 7.5 15.5 9.5 18 C11 20 13.5 20 15 18 C16 17 17.5 17 17.5 18.5",
+            "M2 18 C4.5 15.5 7.5 15.5 9.5 18 C11 20 13.5 20 15 18 C16 17 17.5 17 17.5 18.5"
+        ),
+        brightState = "three wind lines at full brightness (650 ms bright state)"
     )
 }
 
@@ -148,21 +220,21 @@ enum class AppIconArtwork(
  * The app's artwork for a (condition, isDaytime) pair — a pure mirror
  * of `getWeatherIcon` in HomeScreen.kt (same branches, same day/night
  * splits). Partly cloudy is day/night-driven, not variant-driven, and
- * ClearDay at night is the DarkMode moon, never a sun at night.
+ * ClearDay at night is the moon, never a sun at night.
  */
 fun appIconArtworkFor(condition: WeatherCondition, isDaytime: Boolean): AppIconArtwork =
     when (condition) {
-        WeatherCondition.ClearDay -> if (isDaytime) AppIconArtwork.WbSunny else AppIconArtwork.DarkMode
-        WeatherCondition.ClearNight -> AppIconArtwork.DarkMode
+        WeatherCondition.ClearDay -> if (isDaytime) AppIconArtwork.Ws4000Sun else AppIconArtwork.Ws4000Moon
+        WeatherCondition.ClearNight -> AppIconArtwork.Ws4000Moon
         WeatherCondition.PartlyCloudyDay,
-        WeatherCondition.PartlyCloudyNight -> if (isDaytime) AppIconArtwork.PartlyCloudyDay else AppIconArtwork.PartlyCloudyNight
-        WeatherCondition.Cloudy -> AppIconArtwork.Cloud
-        WeatherCondition.Fog, WeatherCondition.Haze -> AppIconArtwork.Fog
-        WeatherCondition.Drizzle, WeatherCondition.Rain, WeatherCondition.HeavyRain -> AppIconArtwork.WaterDrop
-        WeatherCondition.Thunderstorm -> AppIconArtwork.Thunderstorm
-        WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.FreezingRain -> AppIconArtwork.AcUnit
-        WeatherCondition.Windy -> AppIconArtwork.Air
-        WeatherCondition.Unknown -> if (isDaytime) AppIconArtwork.WbSunny else AppIconArtwork.NightsStay
+        WeatherCondition.PartlyCloudyNight -> if (isDaytime) AppIconArtwork.Ws4000PartlyDay else AppIconArtwork.Ws4000PartlyNight
+        WeatherCondition.Cloudy -> AppIconArtwork.Ws4000Cloud
+        WeatherCondition.Fog, WeatherCondition.Haze -> AppIconArtwork.Ws4000Fog
+        WeatherCondition.Drizzle, WeatherCondition.Rain, WeatherCondition.HeavyRain -> AppIconArtwork.Ws4000Rain
+        WeatherCondition.Thunderstorm -> AppIconArtwork.Ws4000Storm
+        WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.FreezingRain -> AppIconArtwork.Ws4000Snow
+        WeatherCondition.Windy -> AppIconArtwork.Ws4000Wind
+        WeatherCondition.Unknown -> if (isDaytime) AppIconArtwork.Ws4000Sun else AppIconArtwork.Ws4000NightsStay
     }
 
 /**
@@ -172,15 +244,15 @@ fun appIconArtworkFor(condition: WeatherCondition, isDaytime: Boolean): AppIconA
  * test pins the two functions agree for every condition, day and night.
  */
 fun WidgetConditionIcon.appArtwork(): AppIconArtwork = when (this) {
-    WidgetConditionIcon.Sunny -> AppIconArtwork.WbSunny
-    WidgetConditionIcon.Moon -> AppIconArtwork.DarkMode
-    WidgetConditionIcon.NightsStay -> AppIconArtwork.NightsStay
-    WidgetConditionIcon.PartlyCloudy -> AppIconArtwork.PartlyCloudyDay
-    WidgetConditionIcon.PartlyCloudyNight -> AppIconArtwork.PartlyCloudyNight
-    WidgetConditionIcon.Cloudy -> AppIconArtwork.Cloud
-    WidgetConditionIcon.Fog -> AppIconArtwork.Fog
-    WidgetConditionIcon.Rain -> AppIconArtwork.WaterDrop
-    WidgetConditionIcon.Snow -> AppIconArtwork.AcUnit
-    WidgetConditionIcon.Storm -> AppIconArtwork.Thunderstorm
-    WidgetConditionIcon.Windy -> AppIconArtwork.Air
+    WidgetConditionIcon.Sunny -> AppIconArtwork.Ws4000Sun
+    WidgetConditionIcon.Moon -> AppIconArtwork.Ws4000Moon
+    WidgetConditionIcon.NightsStay -> AppIconArtwork.Ws4000NightsStay
+    WidgetConditionIcon.PartlyCloudy -> AppIconArtwork.Ws4000PartlyDay
+    WidgetConditionIcon.PartlyCloudyNight -> AppIconArtwork.Ws4000PartlyNight
+    WidgetConditionIcon.Cloudy -> AppIconArtwork.Ws4000Cloud
+    WidgetConditionIcon.Fog -> AppIconArtwork.Ws4000Fog
+    WidgetConditionIcon.Rain -> AppIconArtwork.Ws4000Rain
+    WidgetConditionIcon.Snow -> AppIconArtwork.Ws4000Snow
+    WidgetConditionIcon.Storm -> AppIconArtwork.Ws4000Storm
+    WidgetConditionIcon.Windy -> AppIconArtwork.Ws4000Wind
 }

@@ -1,3 +1,39 @@
+# Aura Weather 0.5.0
+
+The weather pictures are redrawn in the classic WeatherStar 4000
+style, and the daily rows now spell out the full condition.
+
+## Animated WeatherStar 4000 icons
+
+- Every condition picture — sun, moon, partly cloudy, cloud, fog,
+  rain, thunderstorm, snow and wind — is redrawn as a chunky
+  illustrated glyph in the WeatherStar 4000 style, with a black
+  outline and shading, instead of the flat modern symbols.
+- The pictures shimmer gently like the originals: they brighten
+  and dim about once a second. Rain streaks shift as they shimmer.
+  The shimmer only moves the picture itself, never the rest of
+  the screen.
+- The same pictures are used everywhere: the hero, the hourly
+  strip, the daily rows, the regional map labels, and the Sun &
+  Moon cards. The widgets show the same artwork, still (widgets
+  cannot animate).
+
+## Daily rows
+
+- The daily rows now show the full condition word — PARTLY CLOUDY
+  instead of PT CLDY, THUNDERSTORM instead of T-STORMS — wherever
+  it fits. On narrower screens the short code is still used where
+  the full word genuinely cannot fit.
+- The row icons are bigger now (40dp), and the row text and icon
+  always agree with each other.
+
+## Notes
+
+- This is an arm64-only APK (`arm64-v8a`); there is no universal build.
+- The signed release APK installs straight over 0.4.3 (same signing key) — no uninstall, no data wipe. It will not install over a debug build (different signing key); uninstall the debug build first, which wipes app data.
+
+---
+
 # Aura Weather 0.4.3
 
 The main widget loads again, the strip keeps its proper size, and

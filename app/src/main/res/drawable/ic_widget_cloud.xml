@@ -3,13 +3,18 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Cloud: the app's Material icon, verbatim (Icons.Default.Cloud
-         in HomeScreen.getWeatherIcon — Google Material Icons, baseline
-         theme, Apache 2.0). The old drawable was a three-disc cloud
-         of our own; this is the exact Material cloud outline, so the
-         widget draws the same cloud the app draws. White-filled so
-         RemoteViews tints it via setColorFilter. -->
+    <!-- WS4000 illustrated glyph, Build 1 (0.5.0) — Aura's own redraw in the emulator's style (chunky black outline, shaded), NOT a lift of the emulator's GIFs. Bright state of the two-state shimmer (650 ms): widgets are static (RemoteViews cannot animate), so they always show the bright state. The drawable carries its own colours — the widget render path does NOT tint it (see WidgetRemoteViews).
+         Cloudy: large grey cloud, white highlight, darker shade, chunky black outline. Bright state (650 ms). -->
+    <path
+        android:fillColor="#C9CDD3"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.2"
+        android:strokeLineJoin="round"
+        android:pathData="M 3.3 19.5 L 3.3 14 A 4.2 4.2 0 0 1 8 9.83 A 5 5 0 1 1 17.98 10.4 A 3.6 3.6 0 0 1 21.6 14 L 21.6 19.5 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M19.35 10.04A7.49 7.49 0 0012 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 000 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" />
+        android:pathData="M 9 10.7 A 2.4 1.3 0 1 1 9 13.3 A 2.4 1.3 0 1 1 9 10.7 Z" />
+    <path
+        android:fillColor="#9AA0A6"
+        android:pathData="M 16.5 16.8 A 2.6 1.2 0 1 1 16.5 19.2 A 2.6 1.2 0 1 1 16.5 16.8 Z" />
 </vector>

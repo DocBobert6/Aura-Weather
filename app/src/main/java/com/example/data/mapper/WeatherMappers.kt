@@ -317,26 +317,32 @@ object WeatherMappers {
      * draw without pulling Compose into the data layer. If a branch is
      * added or changed in `getWeatherIcon`, change this one too (and
      * vice versa); HourlyCellDiagnosticTest pins every branch.
+     * The names are the WS4000 vector names (Build 1, v0.5.0):
+     * in-app art moved to the illustrated set, while the widget
+     * drawables still carry the old artwork names until the widget
+     * move lands — so this mirror no longer agrees with
+     * `conditionToWidgetIcon` (WidgetState.kt) name-for-name. That
+     * agreement is re-established when the widgets move to the new
+     * glyphs; the widget's own agreement test
+     * (testWidgetSelectionAgreesWithAppForEveryConditionDayAndNight)
+     * checks the widget side only and is unaffected.
      * The widget strip maps the same pair through `conditionToWidgetIcon`
-     * (WidgetState.kt), which agrees everywhere since audit #4 item D:
-     * Windy reads Air, ClearDay at night reads DarkMode, and Unknown
-     * at night reads NightsStay — the same artwork as here. The log
-     * names the in-app icon: the reported 2 AM / 3 AM plain-cloud cells
-     * are in the app's 48h strip.
+     * (WidgetState.kt). The log names the in-app icon: the reported
+     * 2 AM / 3 AM plain-cloud cells are in the app's 48h strip.
      */
     fun hourlyCellIconName(condition: WeatherCondition, isDaytime: Boolean = true): String =
         when (condition) {
-            WeatherCondition.ClearDay -> if (isDaytime) "WbSunny" else "DarkMode"
-            WeatherCondition.ClearNight -> "DarkMode"
+            WeatherCondition.ClearDay -> if (isDaytime) "Ws4000Sun" else "Ws4000Moon"
+            WeatherCondition.ClearNight -> "Ws4000Moon"
             WeatherCondition.PartlyCloudyDay,
-            WeatherCondition.PartlyCloudyNight -> if (isDaytime) "PartlyCloudyDayIcon" else "PartlyCloudyNightIcon"
-            WeatherCondition.Cloudy -> "Cloud"
-            WeatherCondition.Fog, WeatherCondition.Haze -> "FogIcon"
-            WeatherCondition.Drizzle, WeatherCondition.Rain, WeatherCondition.HeavyRain -> "WaterDrop"
-            WeatherCondition.Thunderstorm -> "Thunderstorm"
-            WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.FreezingRain -> "AcUnit"
-            WeatherCondition.Windy -> "Air"
-            WeatherCondition.Unknown -> if (isDaytime) "WbSunny" else "NightsStay"
+            WeatherCondition.PartlyCloudyNight -> if (isDaytime) "Ws4000PartlyDay" else "Ws4000PartlyNight"
+            WeatherCondition.Cloudy -> "Ws4000Cloud"
+            WeatherCondition.Fog, WeatherCondition.Haze -> "Ws4000Fog"
+            WeatherCondition.Drizzle, WeatherCondition.Rain, WeatherCondition.HeavyRain -> "Ws4000Rain"
+            WeatherCondition.Thunderstorm -> "Ws4000Thunderstorm"
+            WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.FreezingRain -> "Ws4000Snow"
+            WeatherCondition.Windy -> "Ws4000Wind"
+            WeatherCondition.Unknown -> if (isDaytime) "Ws4000Sun" else "Ws4000NightsStay"
         }
 
     /**
@@ -350,9 +356,9 @@ object WeatherMappers {
      * with no recorded source reads `source=UNKNOWN`.
      * Example (NWS): `hourly cell hour=2026-11-17 02:00 source=NWS
      * wmo=n/a raw="Partly Cloudy" condition=PartlyCloudyNight
-     * icon=PartlyCloudyNightIcon`
+     * icon=Ws4000PartlyNight`
      * Example (OM): `hourly cell hour=2026-11-17 02:00 source=OpenMeteo
-     * wmo=0 condition=ClearNight icon=DarkMode`
+     * wmo=0 condition=ClearNight icon=Ws4000Moon`
      */
     fun hourlyCellDiagnostic(point: HourlyPoint, zoneId: ZoneId): String {
         val hour = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")

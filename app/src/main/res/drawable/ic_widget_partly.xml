@@ -3,14 +3,32 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- Partly cloudy: small sun top-left + cloud bottom-right.
-         White-filled / white-stroked so RemoteViews tints it via setColorFilter. -->
+    <!-- WS4000 illustrated glyph, Build 1 (0.5.0) — Aura's own redraw in the emulator's style (chunky black outline, shaded), NOT a lift of the emulator's GIFs. Bright state of the two-state shimmer (650 ms): widgets are static (RemoteViews cannot animate), so they always show the bright state. The drawable carries its own colours — the widget render path does NOT tint it (see WidgetRemoteViews).
+         Partly cloudy, day: small rayed sun upper right, grey cloud lower left overlapping it. Bright state (650 ms). -->
+    <path
+        android:fillColor="#FFD600"
+        android:strokeColor="#000000"
+        android:strokeWidth="0.7"
+        android:strokeLineJoin="round"
+        android:pathData="M 17 1.4 L 18.15 3.3 L 15.85 3.3 Z M 20.61 2.89 L 20.08 5.05 L 18.45 3.42 Z M 22.1 6.5 L 20.2 7.65 L 20.2 5.35 Z M 20.61 10.11 L 18.45 9.58 L 20.08 7.95 Z M 17 11.6 L 15.85 9.7 L 18.15 9.7 Z M 13.39 10.11 L 13.92 7.95 L 15.55 9.58 Z M 11.9 6.5 L 13.8 5.35 L 13.8 7.65 Z M 13.39 2.89 L 15.55 3.42 L 13.92 5.05 Z" />
+    <path
+        android:fillColor="#FFD600"
+        android:strokeColor="#000000"
+        android:strokeWidth="1"
+        android:pathData="M 17 3.9 A 2.6 2.6 0 1 1 17 9.1 A 2.6 2.6 0 1 1 17 3.9 Z" />
+    <path
+        android:fillColor="#FFF176"
+        android:pathData="M 16.2 5.05 A 1.1 0.75 0 1 1 16.2 6.55 A 1.1 0.75 0 1 1 16.2 5.05 Z" />
+    <path
+        android:fillColor="#C9CDD3"
+        android:strokeColor="#000000"
+        android:strokeWidth="1.1"
+        android:strokeLineJoin="round"
+        android:pathData="M 6.8 19.5 L 6.8 15.5 A 3.2 3.2 0 0 1 10.5 12.34 A 4 4 0 1 1 18.49 12.7 A 2.8 2.8 0 0 1 21.3 15.5 L 21.3 19.5 Z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M8 5.5 A2.5 2.5 0 1 1 8 10.5 A2.5 2.5 0 1 1 8 5.5 Z M12 12.5 A3.5 3.5 0 1 1 12 19.5 A3.5 3.5 0 1 1 12 12.5 Z M16.5 10 A4 4 0 1 1 16.5 18 A4 4 0 1 1 16.5 10 Z M19.5 14 A2.5 2.5 0 1 1 19.5 19 A2.5 2.5 0 1 1 19.5 14 Z M9 16 L21 16 L21 20 L9 20 Z" />
+        android:pathData="M 10.5 12.8 A 1.8 1 0 1 1 10.5 14.8 A 1.8 1 0 1 1 10.5 12.8 Z" />
     <path
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.4"
-        android:strokeLineCap="round"
-        android:pathData="M8 2 L8 4 M2 8 L4 8 M3.8 3.8 L5.2 5.2 M12.2 3.8 L10.8 5.2" />
+        android:fillColor="#9AA0A6"
+        android:pathData="M 17 17.3 A 2 1 0 1 1 17 19.3 A 2 1 0 1 1 17 17.3 Z" />
 </vector>
