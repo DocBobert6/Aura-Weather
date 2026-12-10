@@ -1,6 +1,12 @@
 package com.example.ui.radar.engine
 
+import android.graphics.BlendMode
+import android.graphics.ColorFilter
+import android.graphics.ColorMatrix
+import android.graphics.RenderEffect as PlatformRenderEffect
+import android.graphics.Shader
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -17,13 +23,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.ceil
@@ -323,7 +327,13 @@ fun CrtAppWideOverlay(
  * effect — [CrtFilter.blurRadiusPx] / [CrtFilter.glowBlurRadiusPx]
  * do the conversion).
  *
- * The chain, inside out:
+ * The chain is built on android.graphics.RenderEffect (the platform
+ * class, API 31+) and converted with asComposeRenderEffect() for
+ * the graphics layer: this Compose version's own RenderEffect is a
+ * sealed class with only BlurEffect / OffsetEffect subclasses — it
+ * has no color-filter or blend-mode factories, so the thresholded
+ * bloom can only be built on the platform class. The chain, inside
+ * out:
  * 1. Bloom (inner): the content blurred wide at the strength's glow
  *    radius, then passed through a threshold [ColorMatrix] so only
  *    brights survive — [CrtFilter.glowMatrixScale] /
@@ -342,26 +352,25 @@ fun CrtAppWideOverlay(
  *    the mask stays readable while the picture underneath softens.
  *
  * Returns null when the strength asks for no pixel pass at all
- * (blur 0 and glow 0), or when a factory returns null — the caller
- * then applies no effect rather than a half-built one. The
- * factories themselves return null below API 31, so this is also
- * the second half of the API gate (the first half is
- * [CrtFilter.softnessAvailable], checked by [Modifier.crtTubeSoftness]).
+ * (blur 0 and glow 0). API gate: this is @RequiresApi(S) and is
+ * only ever called from [Modifier.crtTubeSoftness] after its
+ * runtime SDK check — never on API < 31, where the platform
+ * factories do not exist.
  *
  * Cost, stated plainly: two full-screen GPU blurs that re-render
  * whenever the content changes (scroll, map pan, ticker tick).
  * Static screens pay once; scrolling / panning pays per frame.
  */
+@RequiresApi(Build.VERSION_CODES.S)
 fun tubeRenderEffect(
     strength: CrtFilter.CrtStrength,
     density: Float
 ): RenderEffect? {
-    var effect: RenderEffect? = null
+    var effect: PlatformRenderEffect? = null
     // Bloom (inner): wide blur -> threshold -> Screen over sharp.
     if (strength.glowAlpha > 0f) {
         val glowPx = CrtFilter.glowBlurRadiusPx(density, strength)
-        val blurred = if (glowPx > 0f) RenderEffect.createBlurEffect(glowPx, glowPx) else null
-        val halo = blurred?.let { blur ->
+        if (glowPx > 0f) {
             val scale = CrtFilter.glowMatrixScale(strength)
             // ColorMatrix offsets are 0..255 units (its result is
             // clamped to 0..255; the invert example shifts by 255),
@@ -376,30 +385,26 @@ fun tubeRenderEffect(
                     0f, 0f, 0f, 1f, 0f
                 )
             )
-            RenderEffect.createChainEffect(
-                RenderEffect.createColorFilterEffect(ColorFilter.colorMatrix(matrix)),
-                blur
+            val thresholdedBlur = PlatformRenderEffect.createChainEffect(
+                PlatformRenderEffect.createColorFilterEffect(ColorFilter.colorMatrix(matrix)),
+                PlatformRenderEffect.createBlurEffect(glowPx, glowPx, Shader.TileMode.CLAMP)
             )
-        }
-        effect = halo?.let { thresholded ->
-            RenderEffect.createOffsetEffect(0f, 0f)?.let { identity ->
-                RenderEffect.createBlendModeEffect(thresholded, identity, BlendMode.Screen)
-            }
+            effect = PlatformRenderEffect.createBlendModeEffect(
+                thresholdedBlur,
+                PlatformRenderEffect.createOffsetEffect(0f, 0f),
+                BlendMode.SCREEN
+            )
         }
     }
     // Softness (outer): blur the whole bloomed result.
     if (strength.blurRadiusDp > 0f) {
         val softPx = CrtFilter.blurRadiusPx(density, strength)
         if (softPx > 0f) {
-            val soft = RenderEffect.createBlurEffect(softPx, softPx)
-            effect = when {
-                soft == null -> effect
-                effect == null -> soft
-                else -> RenderEffect.createChainEffect(soft, effect) ?: effect
-            }
+            val soft = PlatformRenderEffect.createBlurEffect(softPx, softPx, Shader.TileMode.CLAMP)
+            effect = if (effect == null) soft else PlatformRenderEffect.createChainEffect(soft, effect)
         }
     }
-    return effect
+    return effect?.asComposeRenderEffect()
 }
 
 /**
