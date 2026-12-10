@@ -195,7 +195,13 @@ data class LunarTimes(
     val nextFullMoonDays: Int,
     val isWaxing: Boolean,
     val moonrise: Instant? = null,
-    val moonset: Instant? = null
+    val moonset: Instant? = null,
+    // Next principal-phase dates in the place's zone (null = not
+    // determined; the UI shows "--", never an invented date).
+    val nextFirstQuarterDate: LocalDate? = null,
+    val nextFullMoonDate: LocalDate? = null,
+    val nextLastQuarterDate: LocalDate? = null,
+    val nextNewMoonDate: LocalDate? = null
 )
 
 data class FullWeatherState(

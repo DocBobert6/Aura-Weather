@@ -454,7 +454,15 @@ class WeatherRepository(
             latitude = resolvedPlace.point.lat,
             longitude = resolvedPlace.point.lon
         )
-        val lunar = lunarBase.copy(moonrise = moonrise, moonset = moonset)
+        val phaseDates = LunarCalculator.nextPhaseDates(now, zoneId)
+        val lunar = lunarBase.copy(
+            moonrise = moonrise,
+            moonset = moonset,
+            nextFirstQuarterDate = phaseDates.firstQuarter,
+            nextFullMoonDate = phaseDates.fullMoon,
+            nextLastQuarterDate = phaseDates.lastQuarter,
+            nextNewMoonDate = phaseDates.newMoon
+        )
 
         // --- Current conditions. Every value is nullable: a provider that
         // did not return it leaves a null, and the UI shows "unavailable".
@@ -949,7 +957,15 @@ class WeatherRepository(
                 latitude = place.point.lat,
                 longitude = place.point.lon
             )
-            val lunar = lunarBase.copy(moonrise = moonrise, moonset = moonset)
+            val phaseDates = LunarCalculator.nextPhaseDates(now, zoneId)
+            val lunar = lunarBase.copy(
+                moonrise = moonrise,
+                moonset = moonset,
+                nextFirstQuarterDate = phaseDates.firstQuarter,
+                nextFullMoonDate = phaseDates.fullMoon,
+                nextLastQuarterDate = phaseDates.lastQuarter,
+                nextNewMoonDate = phaseDates.newMoon
+            )
 
             val current = moshi.adapter(CurrentConditions::class.java).fromJson(cache.currentJson)
                 ?: return null
