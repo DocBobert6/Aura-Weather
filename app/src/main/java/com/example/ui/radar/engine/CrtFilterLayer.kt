@@ -1,8 +1,8 @@
 package com.example.ui.radar.engine
 
 import android.graphics.BlendMode
-import android.graphics.ColorFilter
 import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.RenderEffect as PlatformRenderEffect
 import android.graphics.Shader
 import android.os.Build
@@ -386,7 +386,7 @@ fun tubeRenderEffect(
                 )
             )
             val thresholdedBlur = PlatformRenderEffect.createChainEffect(
-                PlatformRenderEffect.createColorFilterEffect(ColorFilter.colorMatrix(matrix)),
+                PlatformRenderEffect.createColorFilterEffect(ColorMatrixColorFilter(matrix)),
                 PlatformRenderEffect.createBlurEffect(glowPx, glowPx, Shader.TileMode.CLAMP)
             )
             effect = PlatformRenderEffect.createBlendModeEffect(
