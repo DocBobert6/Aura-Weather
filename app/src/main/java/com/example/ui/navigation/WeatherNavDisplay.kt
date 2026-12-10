@@ -485,10 +485,10 @@ private fun SolidNavRail(
 
 /**
  * The classic header (R3): a solid era-navy band across the top,
- * the "Aura Weather" logo box on the left, the segment title in yellow
+ * the "Aura Weather" sun mark on the left, the segment title in yellow
  * in the middle, and a live clock on the right. It sits in normal flow
  * at the top of the shell — never an overlay — so content is never
- * hidden under it. The logo box holds the sun mark from our own
+ * hidden under it. The sun mark comes from our own
  * launcher icon: the real Weather Channel logo is a trademark and
  * is not reproduced.
  */
@@ -516,24 +516,18 @@ private fun RetroHeader(
             .padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Logo box: a rounded blue square holding the sun mark. The
-        // asset must stay a rasterized PNG: 0.3.3 loaded the launcher
-        // mipmap here, which resolves on API 26+ to the adaptive-icon
-        // XML, and painterResource cannot draw adaptive icons — the
-        // app crashed on launch before anything drew. Never point
-        // this at R.mipmap again (CI guards it, see ci.yml).
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .background(RetroTokens.PanelLight, RetroShapes.medium),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_aura_weather_sun_orbit),
-                contentDescription = "Aura Weather",
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+        // Logo: the sun mark sits directly on the navy header, no box
+        // (0.5.4 — the bordered rounded-rectangle panel looked pasted
+        // on). The asset must stay a rasterized PNG: 0.3.3 loaded the
+        // launcher mipmap here, which resolves on API 26+ to the
+        // adaptive-icon XML, and painterResource cannot draw adaptive
+        // icons — the app crashed on launch before anything drew.
+        // Never point this at R.mipmap again (CI guards it, see ci.yml).
+        Image(
+            painter = painterResource(R.drawable.ic_aura_weather_sun_orbit),
+            contentDescription = "Aura Weather",
+            modifier = Modifier.size(48.dp)
+        )
 
         Text(
             text = title,
