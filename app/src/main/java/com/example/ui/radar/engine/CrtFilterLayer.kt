@@ -1,5 +1,6 @@
 package com.example.ui.radar.engine
 
+import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -10,21 +11,30 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.ceil
 
 /**
  * 90s CRT filter layer — the mask part of a period CRT (soft
  * sinusoidal scanlines, aperture grille, warm phosphor tint,
- * vignette, subtle animated grain, edge chromatic aberration). No
- * glow, no bloom, no halation, no curvature.
+ * vignette, subtle animated grain, edge chromatic aberration) plus,
+ * since Build 4 (v0.5.4), the pixel pass that lives on the content
+ * itself: a real softness blur and a thresholded bloom
+ * ([Modifier.crtTubeSoftness]). No curvature.
  *
  * Placement: between the screen content and the chrome, so the whole
  * screen gets the treatment and the header / ticker / nav bar (and,
@@ -34,11 +44,21 @@ import kotlin.math.ceil
  * is a screen-space overlay, not a map layer, so the map moving
  * underneath it never leaves an uncovered edge.
  *
+ * The mask stages here never read the screen's pixels — they cannot
+ * soften anything underneath. The softness and bloom DO read pixels:
+ * they are a [RenderEffect] on the content's own layer (see
+ * [Modifier.crtTubeSoftness]), applied to the content Box at the
+ * call site, not to this overlay — an overlay sibling cannot blur
+ * the content below it. The overlay's own scanlines / tint /
+ * vignette stay crisp above the softened content, the way the
+ * phosphor mask sits on top of a tube's soft image.
+ *
  * Touch: this layer intercepts NOTHING. It is a plain Box with draw
  * modifiers only — no clickable, no pointerInput, no semantics —
  * so hit-testing skips it entirely and pan / zoom / pinch reach the
  * content below, and the chrome controls above it work exactly as
- * before.
+ * before. The softness modifier is a plain graphicsLayer effect on
+ * the content — it does not touch input either.
  *
  * Cost: the static stages (tint, scanlines, grille, vignette,
  * fringing) hold no per-frame state — [drawWithCache] builds the
@@ -51,6 +71,14 @@ import kotlin.math.ceil
  * advances (once per 250ms, [CrtFilter.GRAIN_FRAME_MS]) — the
  * cached static stages are not rebuilt for it. When the toggle is
  * off the caller composes nothing here, so the cost is zero.
+ * The pixel pass is the expensive part, and it is honest about it:
+ * a full-screen GPU blur (softness) plus a second wide blur (the
+ * bloom halo) re-render whenever the content changes — scrolling a
+ * list, panning the map, the ticker ticking. Static screens pay it
+ * once (the layer caches); scrolling / panning pays it per frame.
+ * That is the price of a real tube softness, and the device gate
+ * should watch for jank on scroll and map pan. Below API 31 the
+ * pixel pass is a no-op and the cost is zero.
  *
  * Strength: [strength] is the whole tuning ([CrtFilter.CrtStrength]).
  * The radar tab passes [CrtFilter.RADAR_STRENGTH]; the nav-level
@@ -144,8 +172,16 @@ fun CrtFilterLayer(
                         drawRect(tintColor)
                         // Soft sinusoidal scanlines, top to bottom.
                         drawRect(brush = scanBrush)
-                        // Vertical aperture-grille stripes, left to right.
-                        drawRect(brush = grilleBrush)
+                        // Vertical aperture-grille stripes, left to
+                        // right — skipped entirely when the strength
+                        // turns the grille off (0.0 on app-wide /
+                        // text-dense since Build 4): a zero-alpha
+                        // gradient would draw nothing anyway, but
+                        // skipping keeps the pass honest and the
+                        // grille out of the frame for good.
+                        if (strength.grilleAlpha > 0f) {
+                            drawRect(brush = grilleBrush)
+                        }
                         // Edge fringing: red on the left and top,
                         // blue on the right and bottom.
                         if (fringePx > 0f) {
@@ -278,4 +314,128 @@ fun CrtAppWideOverlay(
         strength = strength,
         grainFrame = grainFrame
     )
+}
+
+/**
+ * The Build 4 pixel pass: the [RenderEffect] chain that gives the
+ * content its tube softness and bloom. Built from a [CrtStrength]
+ * and a display [density] (radii are dp in the strength, px in the
+ * effect — [CrtFilter.blurRadiusPx] / [CrtFilter.glowBlurRadiusPx]
+ * do the conversion).
+ *
+ * The chain, inside out:
+ * 1. Bloom (inner): the content blurred wide at the strength's glow
+ *    radius, then passed through a threshold [ColorMatrix] so only
+ *    brights survive — [CrtFilter.glowMatrixScale] /
+ *    [CrtFilter.glowMatrixOffset] are the matrix row, the pure model
+ *    of which is [CrtFilter.bloomContribution] (dark navy maps to
+ *    exactly 0, white maps to ~0.13–0.16) — then Screen-blended back
+ *    over the sharp content. Screen is commutative, so the blend
+ *    order does not matter; the result is sharp content plus a soft
+ *    halo around the brights, the way the reference photo's yellow
+ *    numbers bleed into the dark. The threshold is per-channel, so
+ *    yellow blooms yellow and white blooms white.
+ * 2. Softness (outer): a plain blur at the strength's blur radius
+ *    over the whole bloomed result, halo included — the overall
+ *    softness of the tube. The overlay's own scanlines / tint /
+ *    vignette are NOT in this chain (they sit above it, crisp), so
+ *    the mask stays readable while the picture underneath softens.
+ *
+ * Returns null when the strength asks for no pixel pass at all
+ * (blur 0 and glow 0), or when a factory returns null — the caller
+ * then applies no effect rather than a half-built one. The
+ * factories themselves return null below API 31, so this is also
+ * the second half of the API gate (the first half is
+ * [CrtFilter.softnessAvailable], checked by [Modifier.crtTubeSoftness]).
+ *
+ * Cost, stated plainly: two full-screen GPU blurs that re-render
+ * whenever the content changes (scroll, map pan, ticker tick).
+ * Static screens pay once; scrolling / panning pays per frame.
+ */
+fun tubeRenderEffect(
+    strength: CrtFilter.CrtStrength,
+    density: Float
+): RenderEffect? {
+    var effect: RenderEffect? = null
+    // Bloom (inner): wide blur -> threshold -> Screen over sharp.
+    if (strength.glowAlpha > 0f) {
+        val glowPx = CrtFilter.glowBlurRadiusPx(density, strength)
+        val blurred = if (glowPx > 0f) RenderEffect.createBlurEffect(glowPx, glowPx) else null
+        val halo = blurred?.let { blur ->
+            val scale = CrtFilter.glowMatrixScale(strength)
+            // ColorMatrix offsets are 0..255 units (its result is
+            // clamped to 0..255; the invert example shifts by 255),
+            // while the pure offset is 0..1 — the one unit
+            // conversion in the chain, done here and nowhere else.
+            val offset255 = CrtFilter.glowMatrixOffset(strength) * 255f
+            val matrix = ColorMatrix(
+                floatArrayOf(
+                    scale, 0f, 0f, 0f, offset255,
+                    0f, scale, 0f, 0f, offset255,
+                    0f, 0f, scale, 0f, offset255,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+            RenderEffect.createChainEffect(
+                RenderEffect.createColorFilterEffect(ColorFilter.colorMatrix(matrix)),
+                blur
+            )
+        }
+        effect = halo?.let { thresholded ->
+            RenderEffect.createOffsetEffect(0f, 0f)?.let { identity ->
+                RenderEffect.createBlendModeEffect(thresholded, identity, BlendMode.Screen)
+            }
+        }
+    }
+    // Softness (outer): blur the whole bloomed result.
+    if (strength.blurRadiusDp > 0f) {
+        val softPx = CrtFilter.blurRadiusPx(density, strength)
+        if (softPx > 0f) {
+            val soft = RenderEffect.createBlurEffect(softPx, softPx)
+            effect = when {
+                soft == null -> effect
+                effect == null -> soft
+                else -> RenderEffect.createChainEffect(soft, effect) ?: effect
+            }
+        }
+    }
+    return effect
+}
+
+/**
+ * The Build 4 pixel pass as a [Modifier]: a real softness blur plus
+ * a thresholded bloom on the composited content — the part of the
+ * CRT treatment an overlay can never do, because an overlay never
+ * reads the pixels underneath it. Apply it to the CONTENT Box at
+ * the call site (the nav-level content Box in [WeatherNavDisplay],
+ * the map view in the radar screen), with the same [strength] the
+ * overlay above it uses — never to the overlay itself, which would
+ * only blur the scanlines.
+ *
+ * Gating: below API 31 ([CrtFilter.RENDER_EFFECT_MIN_API]) this
+ * returns the receiver unchanged — minSdk is 24, so older devices
+ * simply get the mask stages, exactly as in 0.5.3, with no crash
+ * and no half-effect. When the toggle is off the caller does not
+ * apply this at all (same [enabled] flag as the overlay).
+ * The effect is remembered per strength / density, so it is built
+ * once and replayed — the per-frame cost is the GPU re-rendering
+ * the blurred layer when the content changes, not rebuilding the
+ * effect.
+ *
+ * @param strength the per-screen tuning; radar passes
+ *   [CrtFilter.RADAR_STRENGTH], the nav level passes
+ *   `CrtFilter.strengthFor(screen)`.
+ * @param enabled when false, returns the receiver unchanged.
+ */
+@Composable
+fun Modifier.crtTubeSoftness(
+    strength: CrtFilter.CrtStrength,
+    enabled: Boolean = true
+): Modifier {
+    if (!enabled) return this
+    if (Build.VERSION.SDK_INT < CrtFilter.RENDER_EFFECT_MIN_API) return this
+    val density = LocalDensity.current.density
+    val effect = remember(strength, density) { tubeRenderEffect(strength, density) }
+    if (effect == null) return this
+    return graphicsLayer { renderEffect = effect }
 }
