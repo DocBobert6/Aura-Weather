@@ -1,5 +1,6 @@
 package com.example
 
+import com.example.data.mapper.WeatherMappers
 import com.example.domain.model.WeatherCondition
 import com.example.ui.widget.AppIconArtwork
 import com.example.ui.widget.MAIN_CONDITION_SP
@@ -137,6 +138,26 @@ class WidgetAppIconArtworkTest {
                     "$condition day=$isDaytime",
                     appIconArtworkFor(condition, isDaytime),
                     conditionToWidgetIcon(condition, isDaytime).appArtwork()
+                )
+            }
+        }
+    }
+
+    @Test
+    fun testAppMirrorAndWidgetMirrorNameTheSameArtwork() {
+        // The hole that let Unknown-at-night diverge: the agreement test
+        // above compares the widget's two mirrors with each other, but
+        // nothing compared either of them with the app's pure mirror
+        // (hourlyCellIconName) — so appIconArtworkFor could say
+        // NightsStay while getWeatherIcon's mirror said Moon and every
+        // test stayed green. This closes it: the widget mirror's
+        // appIconName must equal the app mirror's name for all 32 pairs.
+        for (condition in WeatherCondition.entries) {
+            for (isDaytime in listOf(true, false)) {
+                assertEquals(
+                    "$condition day=$isDaytime",
+                    WeatherMappers.hourlyCellIconName(condition, isDaytime),
+                    appIconArtworkFor(condition, isDaytime).appIconName
                 )
             }
         }

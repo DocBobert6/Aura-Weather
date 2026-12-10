@@ -342,7 +342,7 @@ object WeatherMappers {
             WeatherCondition.Thunderstorm -> "Ws4000Thunderstorm"
             WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.FreezingRain -> "Ws4000Snow"
             WeatherCondition.Windy -> "Ws4000Wind"
-            WeatherCondition.Unknown -> if (isDaytime) "Ws4000Sun" else "Ws4000Moon"
+            WeatherCondition.Unknown -> if (isDaytime) "Ws4000Sun" else "Ws4000NightsStay"
         }
 
     /**

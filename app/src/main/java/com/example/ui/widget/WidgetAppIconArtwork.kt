@@ -45,10 +45,12 @@ import com.example.domain.model.WeatherCondition
  * - [appIconArtworkFor] mirrors `getWeatherIcon`'s branches (same
  *   day/night splits — the mirror pattern `hourlyCellIconName` in
  *   WeatherMappers already uses for the same function). The
- *   [appIconName] strings are the Build 1 in-app vector names; if
- *   the in-app side names its vectors differently, align these
- *   strings (and only these strings) — the branches and the widget
- *   agreement do not change.
+ *   [appIconName] strings ARE the pure mirror's names
+ *   (`hourlyCellIconName` — the in-app vector names minus the
+ *   "Icon" suffix), so the cross-check test can prove the two
+ *   mirrors name the same artwork for every pair; if the in-app
+ *   side renames a vector, align these strings (and only these
+ *   strings) — the branches and the widget agreement do not change.
  * - [WidgetConditionIcon.appArtwork] maps the widget's selection to
  *   the same artwork, so a test can prove the widget's
  *   [conditionToWidgetIcon] and the app's `getWeatherIcon` agree for
@@ -73,7 +75,7 @@ enum class AppIconArtwork(
     val brightState: String
 ) {
     Ws4000Sun(
-        appIconName = "Sun4000",
+        appIconName = "Ws4000Sun",
         widgetDrawableName = "ic_widget_sunny",
         fillPathData = listOf(
             "M 12 1.5 L 13.5 5.4 L 10.5 5.4 Z M 19.42 4.58 L 17.73 8.39 L 15.61 6.27 Z M 22.5 12 L 18.6 13.5 L 18.6 10.5 Z M 19.42 19.42 L 15.61 17.73 L 17.73 15.61 Z M 12 22.5 L 10.5 18.6 L 13.5 18.6 Z M 4.58 19.42 L 6.27 15.61 L 8.39 17.73 Z M 1.5 12 L 5.4 10.5 L 5.4 13.5 Z M 4.58 4.58 L 8.39 6.27 L 6.27 8.39 Z",
@@ -83,7 +85,7 @@ enum class AppIconArtwork(
         brightState = "sun disc + triangular rays at full yellow (650 ms bright state)"
     ),
     Ws4000Moon(
-        appIconName = "Moon4000",
+        appIconName = "Ws4000Moon",
         widgetDrawableName = "ic_widget_moon",
         fillPathData = listOf(
             "M 11 4 A 7 7 0 1 1 11 18 A 7 7 0 1 1 11 4 Z",
@@ -95,7 +97,7 @@ enum class AppIconArtwork(
         brightState = "moon disc + three stars at full brightness (650 ms bright state)"
     ),
     Ws4000NightsStay(
-        appIconName = "NightsStay4000",
+        appIconName = "Ws4000NightsStay",
         widgetDrawableName = "ic_widget_nights_stay",
         fillPathData = listOf(
             "M 10 4.5 A 6.5 6.5 0 1 1 10 17.5 A 6.5 6.5 0 1 1 10 4.5 Z M 13 3.6 A 5.6 5.6 0 1 1 13 14.8 A 5.6 5.6 0 1 1 13 3.6 Z",
@@ -108,7 +110,7 @@ enum class AppIconArtwork(
         brightState = "crescent + one large star at full brightness (650 ms bright state)"
     ),
     Ws4000PartlyDay(
-        appIconName = "PartlyCloudyDay4000",
+        appIconName = "Ws4000PartlyDay",
         widgetDrawableName = "ic_widget_partly",
         fillPathData = listOf(
             "M 17 1.4 L 18.15 3.3 L 15.85 3.3 Z M 20.61 2.89 L 20.08 5.05 L 18.45 3.42 Z M 22.1 6.5 L 20.2 7.65 L 20.2 5.35 Z M 20.61 10.11 L 18.45 9.58 L 20.08 7.95 Z M 17 11.6 L 15.85 9.7 L 18.15 9.7 Z M 13.39 10.11 L 13.92 7.95 L 15.55 9.58 Z M 11.9 6.5 L 13.8 5.35 L 13.8 7.65 Z M 13.39 2.89 L 15.55 3.42 L 13.92 5.05 Z",
@@ -121,7 +123,7 @@ enum class AppIconArtwork(
         brightState = "rayed sun + cloud at full brightness (650 ms bright state)"
     ),
     Ws4000PartlyNight(
-        appIconName = "PartlyCloudyNight4000",
+        appIconName = "Ws4000PartlyNight",
         widgetDrawableName = "ic_widget_partly_night",
         fillPathData = listOf(
             "M 17 2.9 A 3.6 3.6 0 1 1 17 10.1 A 3.6 3.6 0 1 1 17 2.9 Z M 19.2 2 A 3 3 0 1 1 19.2 8 A 3 3 0 1 1 19.2 2 Z",
@@ -137,7 +139,7 @@ enum class AppIconArtwork(
         brightState = "crescent moon + star + cloud at full brightness (650 ms bright state)"
     ),
     Ws4000Cloud(
-        appIconName = "Cloud4000",
+        appIconName = "Ws4000Cloud",
         widgetDrawableName = "ic_widget_cloud",
         fillPathData = listOf(
             "M 3.3 19.5 L 3.3 14 A 4.2 4.2 0 0 1 8 9.83 A 5 5 0 1 1 17.98 10.4 A 3.6 3.6 0 0 1 21.6 14 L 21.6 19.5 Z",
@@ -147,7 +149,7 @@ enum class AppIconArtwork(
         brightState = "grey cloud at full brightness (650 ms bright state)"
     ),
     Ws4000Fog(
-        appIconName = "Fog4000",
+        appIconName = "Ws4000Fog",
         widgetDrawableName = "ic_widget_fog",
         fillPathData = listOf(
             "M 4.5 14 L 4.5 9.5 A 3.5 3.5 0 0 1 9.01 6.15 A 4.5 4.5 0 1 1 17.97 7.04 A 3 3 0 0 1 20.5 10 L 20.5 14 Z",
@@ -159,7 +161,7 @@ enum class AppIconArtwork(
         brightState = "cloud + three ground lines at full brightness (650 ms bright state)"
     ),
     Ws4000Rain(
-        appIconName = "Rain4000",
+        appIconName = "Ws4000Rain",
         widgetDrawableName = "ic_widget_rain",
         fillPathData = listOf(
             "M 4.5 14 L 4.5 9.5 A 3.5 3.5 0 0 1 9.01 6.15 A 4.5 4.5 0 1 1 17.97 7.04 A 3 3 0 0 1 20.5 10 L 20.5 14 Z",
@@ -171,7 +173,7 @@ enum class AppIconArtwork(
         brightState = "cloud + three blue rain streaks at full length, lower position (650 ms bright state)"
     ),
     Ws4000Storm(
-        appIconName = "Storm4000",
+        appIconName = "Ws4000Thunderstorm",
         widgetDrawableName = "ic_widget_storm",
         fillPathData = listOf(
             "M 4.8 12.5 L 4.8 8 A 3.2 3.2 0 0 1 9.04 4.97 A 4 4 0 0 1 16.99 5.75 A 2.8 2.8 0 0 1 20.3 8.5 L 20.3 12.5 Z",
@@ -183,7 +185,7 @@ enum class AppIconArtwork(
         brightState = "cloud + rain streaks + bolt fully lit (650 ms bright state)"
     ),
     Ws4000Snow(
-        appIconName = "Snow4000",
+        appIconName = "Ws4000Snow",
         widgetDrawableName = "ic_widget_snow",
         fillPathData = listOf(
             "M 4.5 14 L 4.5 9.5 A 3.5 3.5 0 0 1 9.01 6.15 A 4.5 4.5 0 1 1 17.97 7.04 A 3 3 0 0 1 20.5 10 L 20.5 14 Z",
@@ -195,7 +197,7 @@ enum class AppIconArtwork(
         brightState = "cloud + three snowflakes at full brightness (650 ms bright state)"
     ),
     Ws4000Wind(
-        appIconName = "Wind4000",
+        appIconName = "Ws4000Wind",
         widgetDrawableName = "ic_widget_windy",
         // No fill paths: the wind glyph is three wavy lines, each drawn
         // twice (a black under-stroke for the outline, a white

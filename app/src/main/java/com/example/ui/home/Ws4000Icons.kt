@@ -208,6 +208,54 @@ val Ws4000MoonIcon: ImageVector = ImageVector.Builder(
 }.build()
 
 /**
+ * Unknown at night: crescent + one large star — distinct from the plain
+ * moon disc, so a missing condition never reads as a clear night (the
+ * 0.4.3 distinction: the app's Unknown at night was NightsStay, and the
+ * widget still is). The crescent is one EvenOdd path: the moon disc
+ * with an offset disc cut out of its right side, so the inner curve is
+ * a real outlined edge, not a painted-over hole.
+ */
+val Ws4000NightsStayIcon: ImageVector = ImageVector.Builder(
+    name = "Ws4000NightsStay",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f
+).apply {
+    path(
+        fill = SolidColor(WsMoonCream),
+        stroke = SolidColor(WsOutline),
+        strokeLineWidth = 1.2f,
+        pathFillType = PathFillType.EvenOdd
+    ) {
+        // Outer disc, centre (11, 12), r 6.3 — same disc as the moon.
+        moveTo(11f, 5.7f)
+        arcTo(6.3f, 6.3f, 0f, true, true, 11f, 18.3f)
+        arcTo(6.3f, 6.3f, 0f, true, true, 11f, 5.7f)
+        close()
+        // Cut-out disc, centre (16, 12), r 6.3 — carves the right side
+        // out; the circles meet at (13.5, 6.2) and (13.5, 17.8), the
+        // crescent's tips.
+        moveTo(16f, 5.7f)
+        arcTo(6.3f, 6.3f, 0f, true, true, 16f, 18.3f)
+        arcTo(6.3f, 6.3f, 0f, true, true, 16f, 5.7f)
+        close()
+    }
+    path(fill = SolidColor(WsSunHighlight)) {
+        // One large four-point star, top-right.
+        moveTo(19f, 2.8f)
+        lineTo(19.6f, 4.9f)
+        lineTo(21.7f, 5.5f)
+        lineTo(19.6f, 6.1f)
+        lineTo(19f, 8.2f)
+        lineTo(18.4f, 6.1f)
+        lineTo(16.3f, 5.5f)
+        lineTo(18.4f, 4.9f)
+        close()
+    }
+}.build()
+
+/**
  * Partly cloudy, day: small rayed sun top-left + grey cloud
  * bottom-right. The sun is small but keeps its triangular rays, so the
  * glyph still reads as sun-behind-cloud, never as clear.

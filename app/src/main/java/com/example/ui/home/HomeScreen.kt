@@ -1526,6 +1526,6 @@ fun getWeatherIcon(condition: WeatherCondition, isDaytime: Boolean = true): Imag
         // (widget-audit item 7c).
         WeatherCondition.Snow, WeatherCondition.Sleet, WeatherCondition.FreezingRain -> Ws4000SnowIcon
         WeatherCondition.Windy -> Ws4000WindIcon
-        WeatherCondition.Unknown -> if (isDaytime) Ws4000SunIcon else Ws4000MoonIcon
+        WeatherCondition.Unknown -> if (isDaytime) Ws4000SunIcon else Ws4000NightsStayIcon
     }
 }

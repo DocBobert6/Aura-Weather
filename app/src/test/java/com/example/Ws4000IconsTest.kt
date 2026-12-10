@@ -111,7 +111,7 @@ class Ws4000IconsTest {
             (WeatherCondition.Windy to true) to "Ws4000Wind",
             (WeatherCondition.Windy to false) to "Ws4000Wind",
             (WeatherCondition.Unknown to true) to "Ws4000Sun",
-            (WeatherCondition.Unknown to false) to "Ws4000Moon"
+            (WeatherCondition.Unknown to false) to "Ws4000NightsStay"
         )
         assertEquals(WeatherCondition.entries.size * 2, expected.size)
         for ((key, name) in expected) {
@@ -167,7 +167,8 @@ class Ws4000IconsTest {
             "Ws4000RainIcon",
             "Ws4000ThunderstormIcon",
             "Ws4000SnowIcon",
-            "Ws4000WindIcon"
+            "Ws4000WindIcon",
+            "Ws4000NightsStayIcon"
         )) {
             assertTrue("getWeatherIcon never returns $glyph", body.contains(glyph))
         }
@@ -188,7 +189,8 @@ class Ws4000IconsTest {
             "Ws4000Rain",
             "Ws4000Thunderstorm",
             "Ws4000Snow",
-            "Ws4000Wind"
+            "Ws4000Wind",
+            "Ws4000NightsStay"
         )) {
             assertTrue("Ws4000Icons.kt never defines $name", source.contains("name = \"$name\""))
         }

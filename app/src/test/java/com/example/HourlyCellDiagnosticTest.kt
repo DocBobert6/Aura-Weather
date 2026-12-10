@@ -176,8 +176,8 @@ class HourlyCellDiagnosticTest {
     }
 
     @Test
-    fun testIconNameUnknownFallsBackToSunOrMoon() {
+    fun testIconNameUnknownFallsBackToSunOrNightsStay() {
         assertEquals("Ws4000Sun", WeatherMappers.hourlyCellIconName(WeatherCondition.Unknown, true))
-        assertEquals("Ws4000Moon", WeatherMappers.hourlyCellIconName(WeatherCondition.Unknown, false))
+        assertEquals("Ws4000NightsStay", WeatherMappers.hourlyCellIconName(WeatherCondition.Unknown, false))
     }
 }
