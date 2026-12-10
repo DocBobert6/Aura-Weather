@@ -1,3 +1,36 @@
+# Aura Weather 0.5.2
+
+The Sun & Moon tab now matches the Almanac: a shaded moon, the next
+four phases with their dates, and tomorrow's sun times beside today's.
+
+## A shaded moon
+
+- The moon is a shaded sphere now, not a flat disc: a true terminator
+  curve follows the illuminated fraction, so a crescent, a quarter and
+  a gibbous moon each read as they should, and a full moon carries
+  crater detail.
+- The phase name, the percentage illuminated, and the moonrise and
+  moonset times are unchanged.
+
+## The next four phases
+
+- Below the moon, the next First, Full, Last and New moons each show
+  with their own little phase disc and their date. A date that cannot
+  be determined shows as --, never a made-up one.
+
+## Tomorrow's sun times
+
+- The Sun Times table now shows tomorrow's sunrise and sunset beside
+  today's. The golden and blue hour cards and the daylight change are
+  unchanged, and so is everything else on the tab.
+
+## Notes
+
+- This is an arm64-only APK (`arm64-v8a`); there is no universal build.
+- The signed release APK installs straight over 0.5.1 (same signing key) — no uninstall, no data wipe. It will not install over a debug build (different signing key); uninstall the debug build first, which wipes app data.
+
+---
+
 # Aura Weather 0.5.1
 
 The WeatherStar 4000 pictures now breathe slowly and smoothly

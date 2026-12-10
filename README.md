@@ -6,6 +6,12 @@ The look is the classic late-90s / early-2000s Weather Channel local forecast �
 
 ## Status
 
+0.5.2 — tag `v0.5.2` (`versionName "0.5.2"` / `versionCode 22` in
+`app/build.gradle.kts`), arm64-only APK. UI Perfection Build 2: the
+Sun & Moon tab's moon is a shaded sphere with a true terminator and
+crater detail, the next four phases show with their dates, and
+tomorrow's sunrise and sunset sit beside today's; installs straight
+over 0.5.1.
 0.5.1 — tag `v0.5.1` (`versionName "0.5.1"` / `versionCode 21` in
 `app/build.gradle.kts`), arm64-only APK. Shimmer fix: the WeatherStar
 4000 pictures now breathe slowly and smoothly (2400 ms cycle, 600 ms
