@@ -59,6 +59,34 @@ jobs:
             exit 1
           fi
 
+      # 0.5.0 WS4000 icons: getWeatherIcon must only ever return the
+      # illustrated Ws4000 vectors — a Material weather icon reachable
+      # from it would put a flat glyph back on the hero, hourly strip
+      # and daily rows. Material icons still legitimately appear
+      # elsewhere in HomeScreen.kt (UV card, wind/cloud-cover cards,
+      # minute-cast) and in the bottom nav, so the guard extracts
+      # getWeatherIcon's own body (definition to its closing brace at
+      # column 0) and greps only that region — plus the whole
+      # Ws4000Icons.kt artwork file, which must never reference a
+      # Material icon at all.
+      - name: No Material weather icons in getWeatherIcon (0.5.0 WS4000 guard)
+        run: |
+          set -euo pipefail
+          pattern='Icons\.Default\.(WbSunny|Cloud|WaterDrop|AcUnit|Thunderstorm|Air|DarkMode)'
+          body=$(sed -n '/^fun getWeatherIcon(/,/^}$/p' app/src/main/java/com/example/ui/home/HomeScreen.kt)
+          if [ -z "$body" ]; then
+            echo "getWeatherIcon not found in HomeScreen.kt"
+            exit 1
+          fi
+          if echo "$body" | grep -nE "$pattern"; then
+            echo "Material weather icon reachable from getWeatherIcon (must be a Ws4000 vector)"
+            exit 1
+          fi
+          if grep -rnE "$pattern" app/src/main/java/com/example/ui/home/Ws4000Icons.kt; then
+            echo "Material weather icon in Ws4000Icons.kt (must be illustrated Ws4000 art)"
+            exit 1
+          fi
+
       # JDK 21, not 17: Robolectric's Android SDK 36 sandbox requires
       # Java 21 ("Android SDK 36 requires Java 21 (have Java 17)").
       # AGP 9.1.1 and Gradle 9.3.1 both run fine on 21.
