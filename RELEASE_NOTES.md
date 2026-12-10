@@ -1,3 +1,25 @@
+# Aura Weather 0.5.3
+
+The whole app now carries the CRT look, the radar keeps its own tuned version of it, and the moon is fixed.
+
+## The CRT look, everywhere
+
+- The CRT treatment — soft scanlines, aperture grille, warm phosphor tint, a touch of vignette, subtle grain and a hint of colour fringing at the edges — now covers every screen: Home, daily, Sun & Moon, Settings and place search, not just the radar. It sits below the header, ticker and navigation, so text and controls stay crisp.
+- The radar keeps its own tuning of the same treatment, so echoes keep their colours and the basemap stays clean.
+- The Settings toggle still turns it off, and it is on by default.
+
+## The moon, fixed
+
+- A crescent moon is a thin sliver again: at 1% illuminated the disc showed nearly full bright; the terminator is now drawn on the right side, so a waxing crescent lights only its thin right edge. Quarter, full and new moons look the same as before.
+- The full moon's craters are soft shaded detail now instead of flat grey dots: each crater is a gentle shaded bowl with a faint lit rim, quiet against the bright disc.
+
+## Notes
+
+- This is an arm64-only APK (`arm64-v8a`); there is no universal build.
+- The signed release APK installs straight over 0.5.2 (same signing key) — no uninstall, no data wipe. It will not install over a debug build (different signing key); uninstall the debug build first, which wipes app data.
+
+---
+
 # Aura Weather 0.5.2
 
 The Sun & Moon tab now matches the Almanac: a shaded moon, the next
