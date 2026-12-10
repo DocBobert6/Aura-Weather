@@ -69,6 +69,8 @@ import androidx.compose.material.icons.filled.WbSunny
 import com.example.core.UnitFormatter
 import com.example.data.geocoding.PlaceSearchResult
 import com.example.ui.designsystem.RetroShapes
+import com.example.ui.radar.engine.CrtAppWideOverlay
+import com.example.ui.radar.engine.CrtFilter
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -138,6 +140,14 @@ fun WeatherNavDisplay(
     }
 
     val activeAlertsCount = weatherState?.activeAlerts?.size ?: 0
+
+    // CRT app-wide (Build 3): the per-screen strength, resolved at
+    // the nav level from the current destination — lighter on
+    // text-dense screens (Alerts, Settings) than on radar, so
+    // legibility holds. The overlay itself is composed once per
+    // layout below, above the screen content and below the shell
+    // chrome (header / ticker / nav bar or rail).
+    val crtStrength = CrtFilter.strengthFor(currentDestination.crtScreen())
 
     // Ticker facts come from the loaded weather only; a missing fact is
     // skipped, never invented — so an empty list means "no ticker bar".
@@ -230,6 +240,18 @@ fun WeatherNavDisplay(
                             onSetRainAlertsEnabled = onSetRainAlertsEnabled,
                             highlightAlertId = highlightAlertId
                         )
+
+                        // CRT app-wide (Build 3): one overlay for the
+                        // whole app, above the screen content and
+                        // below the shell chrome — the header, ticker
+                        // and nav rail are siblings in flow above and
+                        // below this Box, never covered. Radar is
+                        // skipped here: it draws its own layer at the
+                        // radar tuning inside RadarEngineScreen, so
+                        // the map is never double-filtered.
+                        if (crtFilterEnabled && currentDestination != ScreenDestination.Radar) {
+                            CrtAppWideOverlay(strength = crtStrength)
+                        }
                     }
 
                     if (tickerVisible && tickerText != null) {
@@ -271,6 +293,15 @@ fun WeatherNavDisplay(
                     onSetRainAlertsEnabled = onSetRainAlertsEnabled,
                     highlightAlertId = highlightAlertId
                 )
+
+                // CRT app-wide (Build 3): same overlay as the wide
+                // layout — above the screen content, below the header,
+                // ticker and docked nav bar (all siblings in flow,
+                // never covered). Radar skipped: its own layer inside
+                // RadarEngineScreen carries the radar tuning.
+                if (crtFilterEnabled && currentDestination != ScreenDestination.Radar) {
+                    CrtAppWideOverlay(strength = crtStrength)
+                }
             }
 
             if (tickerVisible && tickerText != null) {
@@ -285,6 +316,21 @@ fun WeatherNavDisplay(
         }
         }
     }
+}
+
+/**
+ * Maps a nav destination to the CRT screen it resolves a strength
+ * for ([CrtFilter.strengthFor]). The AirSky destination carries two
+ * tabs (Air Quality and Sun & Moon) behind one destination, so both
+ * resolve to the app-wide tuning — SunMoonScreen needs no separate
+ * overlay and no edit: the nav-level overlay already covers it.
+ */
+private fun ScreenDestination.crtScreen(): CrtFilter.CrtScreen = when (this) {
+    ScreenDestination.Home -> CrtFilter.CrtScreen.Home
+    ScreenDestination.Radar -> CrtFilter.CrtScreen.Radar
+    ScreenDestination.Alerts -> CrtFilter.CrtScreen.Alerts
+    ScreenDestination.AirSky -> CrtFilter.CrtScreen.AirSky
+    ScreenDestination.Settings -> CrtFilter.CrtScreen.Settings
 }
 
 /**

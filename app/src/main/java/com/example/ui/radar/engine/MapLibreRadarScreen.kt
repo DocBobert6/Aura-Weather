@@ -188,12 +188,20 @@ fun RadarEngineScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // 90s CRT filter: the whole map gets the treatment, the chrome
-        // below stays crisp above it. Screen-space, so it covers the
-        // whole map on pan and zoom; touch passes straight through
-        // (the layer has no pointer handling of any kind).
+        // 90s CRT filter, radar variant (Build 3): the app-wide chain
+        // at the radar's existing tuning (scanlines 0.10, grille 0.03,
+        // tint 0.03, vignette 0.28 edge) plus the soft sinusoidal
+        // scanlines, animated grain and edge fringing — the whole map
+        // gets the treatment, the chrome below stays crisp above it.
+        // Screen-space, so it covers the whole map on pan and zoom;
+        // touch passes straight through (the layer has no pointer
+        // handling of any kind). The nav-level overlay skips the
+        // Radar destination, so the map is filtered exactly once.
         if (crtFilterEnabled) {
-            CrtFilterLayer(modifier = Modifier.fillMaxSize())
+            CrtAppWideOverlay(
+                modifier = Modifier.fillMaxSize(),
+                strength = CrtFilter.RADAR_STRENGTH
+            )
         }
 
         // Top floating pill cluster: station pill + frame label pill,

@@ -6,6 +6,12 @@ The look is the classic late-90s / early-2000s Weather Channel local forecast �
 
 ## Status
 
+0.5.3 — tag `v0.5.3` (`versionName "0.5.3"` / `versionCode 23` in
+`app/build.gradle.kts`), arm64-only APK. UI Perfection Build 3: the
+CRT treatment now covers the whole app with the radar keeping its own
+tuned variant, and the Sun & Moon tab's moon is fixed — a crescent is
+a thin sliver again and the full moon's craters are soft shaded
+detail; installs straight over 0.5.2.
 0.5.2 — tag `v0.5.2` (`versionName "0.5.2"` / `versionCode 22` in
 `app/build.gradle.kts`), arm64-only APK. UI Perfection Build 2: the
 Sun & Moon tab's moon is a shaded sphere with a true terminator and

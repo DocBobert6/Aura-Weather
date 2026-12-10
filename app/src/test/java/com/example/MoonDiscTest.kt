@@ -1,6 +1,7 @@
 package com.example
 
 import com.example.ui.sunmoon.FULL_MOON_CRATERS
+import com.example.ui.sunmoon.FULL_MOON_CRATER_SHADE
 import com.example.ui.sunmoon.formatPhaseDate
 import com.example.ui.sunmoon.terminatorGeometry
 import org.junit.Assert.assertEquals
@@ -34,7 +35,7 @@ class MoonDiscTest {
     fun newMoonTerminatorCoincidesWithLimb() {
         val g = terminatorGeometry(0.0, isWaxing = true)
         assertEquals(1.0, g.terminatorSemiMinor, delta)
-        assertEquals(-1.0, g.terminatorEquatorX, delta)
+        assertEquals(1.0, g.terminatorEquatorX, delta)
         assertTrue(g.isFullyDark)
         assertFalse(g.isFullyLit)
     }
@@ -43,7 +44,7 @@ class MoonDiscTest {
     fun fullMoonTerminatorCoincidesWithLimb() {
         val g = terminatorGeometry(1.0, isWaxing = true)
         assertEquals(1.0, g.terminatorSemiMinor, delta)
-        assertEquals(1.0, g.terminatorEquatorX, delta)
+        assertEquals(-1.0, g.terminatorEquatorX, delta)
         assertTrue(g.isFullyLit)
         assertFalse(g.isFullyDark)
     }
@@ -65,38 +66,86 @@ class MoonDiscTest {
     }
 
     @Test
-    fun waxingCrescentTerminatorBulgesToDarkSide() {
+    fun waxingCrescentTerminatorBulgesToLitSide() {
         val g = terminatorGeometry(0.25, isWaxing = true)
         assertEquals(0.5, g.terminatorSemiMinor, delta)
-        assertEquals(-0.5, g.terminatorEquatorX, delta)
+        assertEquals(0.5, g.terminatorEquatorX, delta)
         assertTrue(g.litSideRight)
-        assertFalse(g.terminatorViaRight)
+        assertTrue(g.terminatorViaRight)
     }
 
     @Test
-    fun waxingGibbousTerminatorBulgesToLitSide() {
+    fun waxingGibbousTerminatorBulgesToDarkSide() {
         val g = terminatorGeometry(0.75, isWaxing = true)
         assertEquals(0.5, g.terminatorSemiMinor, delta)
-        assertEquals(0.5, g.terminatorEquatorX, delta)
-        assertTrue(g.terminatorViaRight)
+        assertEquals(-0.5, g.terminatorEquatorX, delta)
+        assertFalse(g.terminatorViaRight)
     }
 
     @Test
     fun waningGibbousMirrorsWaxing() {
         val g = terminatorGeometry(0.75, isWaxing = false)
         assertEquals(0.5, g.terminatorSemiMinor, delta)
-        assertEquals(-0.5, g.terminatorEquatorX, delta)
+        assertEquals(0.5, g.terminatorEquatorX, delta)
         assertFalse(g.litSideRight)
-        assertFalse(g.terminatorViaRight)
+        assertTrue(g.terminatorViaRight)
     }
 
     @Test
     fun waningCrescentMirrorsWaxing() {
         val g = terminatorGeometry(0.25, isWaxing = false)
         assertEquals(0.5, g.terminatorSemiMinor, delta)
-        assertEquals(0.5, g.terminatorEquatorX, delta)
+        assertEquals(-0.5, g.terminatorEquatorX, delta)
         assertFalse(g.litSideRight)
+        assertFalse(g.terminatorViaRight)
+    }
+
+    /**
+     * Regression (0.5.2 device gate): at 1% illuminated the main disc
+     * rendered nearly full bright instead of a thin crescent — the
+     * terminator was drawn on the wrong side, so the lit region covered
+     * almost the whole disc. A waxing crescent at f = 0.01 is a 0.02R
+     * sliver on the right: the terminator crosses the equator at
+     * +0.98R and passes through the right half.
+     */
+    @Test
+    fun waxingCrescentAtOnePercentIsAThinRightSliver() {
+        val g = terminatorGeometry(0.01, isWaxing = true)
+        assertEquals(0.98, g.terminatorSemiMinor, delta)
+        assertEquals(0.98, g.terminatorEquatorX, delta)
+        // Lit region on the equator: from the terminator (+0.98R) to
+        // the right limb (+1.0R) — a 0.02R sliver, not a near-full disc.
+        assertEquals(0.02, 1.0 - g.terminatorEquatorX, delta)
+        assertTrue(g.litSideRight)
         assertTrue(g.terminatorViaRight)
+        // The inverted model put the crossing at -0.98R, lighting
+        // almost the whole disc. The true terminator must not equal that.
+        assertNotEquals(-0.98, g.terminatorEquatorX, delta)
+    }
+
+    @Test
+    fun waningCrescentAtOnePercentIsAThinLeftSliver() {
+        val g = terminatorGeometry(0.01, isWaxing = false)
+        assertEquals(0.98, g.terminatorSemiMinor, delta)
+        assertEquals(-0.98, g.terminatorEquatorX, delta)
+        // Lit region on the equator: from the left limb (-1.0R) to the
+        // terminator (-0.98R) — a 0.02R sliver on the left.
+        assertEquals(0.02, g.terminatorEquatorX - (-1.0), delta)
+        assertFalse(g.litSideRight)
+        assertFalse(g.terminatorViaRight)
+        assertNotEquals(0.98, g.terminatorEquatorX, delta)
+    }
+
+    @Test
+    fun terminatorViaRightFollowsCrescentNotGibbous() {
+        // Waxing: a crescent's terminator passes through the right
+        // half, a gibbous moon's through the left half.
+        assertTrue(terminatorGeometry(0.01, isWaxing = true).terminatorViaRight)
+        assertFalse(terminatorGeometry(0.99, isWaxing = true).terminatorViaRight)
+        // Waning mirrors: a crescent's terminator passes through the
+        // left half, a gibbous moon's through the right half.
+        assertFalse(terminatorGeometry(0.01, isWaxing = false).terminatorViaRight)
+        assertTrue(terminatorGeometry(0.99, isWaxing = false).terminatorViaRight)
     }
 
     @Test
@@ -127,6 +176,49 @@ class MoonDiscTest {
             val edge = sqrt(crater.x * crater.x + crater.y * crater.y) + crater.radius
             assertTrue("crater $crater escapes the disc", edge <= 1.0)
         }
+    }
+
+    @Test
+    fun fullMoonCraterCountIsUnchanged() {
+        // The crater rework (0.5.3) changes how craters are drawn,
+        // not how many there are or where they sit: no invented maria.
+        assertEquals(6, FULL_MOON_CRATERS.size)
+    }
+
+    /**
+     * Crater rework (0.5.3 device gate): the flat opaque grey dots
+     * read as cartoon spots. The new treatment is soft-edged (the
+     * bowl fades to transparent at its rim), low-contrast (translucent
+     * at its centre, never opaque) and shaded with depth (a smaller,
+     * dimmer core, plus a faint rim highlight).
+     */
+    @Test
+    fun fullMoonCraterShadeIsSoftAndLowContrast() {
+        val shade = FULL_MOON_CRATER_SHADE
+        // Soft edge: the bowl fades to transparent at its rim, and
+        // the centre is translucent — never the old flat opaque dot.
+        assertEquals(0f, shade.bowlEdgeAlpha, 0f)
+        assertTrue(shade.bowlCenterAlpha < 0.5f)
+        // Depth: the core is smaller than the bowl and dimmer at its
+        // centre.
+        assertTrue(shade.coreRadiusFraction < 1.0)
+        assertTrue(shade.coreAlpha < shade.bowlCenterAlpha)
+        // The rim highlight is faint, not a bright ring.
+        assertTrue(shade.rimHighlightAlpha <= 0.4f)
+        // The bowl tint is a shade darker than the lit disc edge
+        // (0xFFD9DEE8), so it reads as a depression, not a spot — and
+        // the core is darker still.
+        assertTrue(luminance(shade.bowlArgb) < luminance(0xFFD9DEE8))
+        assertTrue(luminance(shade.coreArgb) < luminance(shade.bowlArgb))
+    }
+
+    /** Relative luminance of an 0xAARRGGBB colour (sRGB). */
+    private fun luminance(argb: Long): Double {
+        fun channel(shift: Int): Double {
+            val c = ((argb shr shift) and 0xFF) / 255.0
+            return if (c <= 0.04045) c / 12.92 else Math.pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
     }
 
     @Test
