@@ -6,6 +6,10 @@ The look is the classic late-90s / early-2000s Weather Channel local forecast �
 
 ## Status
 
+0.5.5 — tag `v0.5.5` (`versionName "0.5.5"` / `versionCode 25` in
+`app/build.gradle.kts`), arm64-only APK. The CRT softness is lighter
+now, and dark lines no longer appear at card edges while scrolling;
+installs straight over 0.5.4.
 0.5.4 — tag `v0.5.4` (`versionName "0.5.4"` / `versionCode 24` in
 `app/build.gradle.kts`), arm64-only APK. The CRT look now has real
 softness and glow — bright yellows and whites bloom softly, dark navy
