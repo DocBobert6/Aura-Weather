@@ -141,7 +141,7 @@ class CrtFilterTest {
         assertEquals(0.02f, radar.grainAlpha, 0f)
         assertEquals(1.0f, radar.fringeMaxDp, 0f)
         assertEquals(0.05f, radar.fringeAlpha, 0f)
-        assertEquals(0.75f, radar.blurRadiusDp, 0f)
+        assertEquals(0.5f, radar.blurRadiusDp, 0f)
         assertEquals(0.10f, radar.glowAlpha, 0f)
         assertEquals(6f, radar.glowBlurRadiusDp, 0f)
         assertTrue(radar.isValid())
@@ -157,7 +157,7 @@ class CrtFilterTest {
         assertEquals(0.015f, appWide.grainAlpha, 0f)
         assertEquals(0.75f, appWide.fringeMaxDp, 0f)
         assertEquals(0.04f, appWide.fringeAlpha, 0f)
-        assertEquals(1.0f, appWide.blurRadiusDp, 0f)
+        assertEquals(0.5f, appWide.blurRadiusDp, 0f)
         assertEquals(0.12f, appWide.glowAlpha, 0f)
         assertEquals(8f, appWide.glowBlurRadiusDp, 0f)
         assertTrue(appWide.isValid())
@@ -169,11 +169,13 @@ class CrtFilterTest {
         assertTrue(appWide.grainAlpha < radar.grainAlpha)
         assertTrue(appWide.fringeMaxDp < radar.fringeMaxDp)
         assertTrue(appWide.fringeAlpha < radar.fringeAlpha)
-        // The pixel stages run the OTHER way by design: the
+        // The pixel glow runs the OTHER way by design: the
         // app-wide content is large enough to take the strongest
-        // blur and bloom, while the radar's small map labels take
-        // less (and the text-dense screens take least of all).
-        assertTrue(appWide.blurRadiusDp > radar.blurRadiusDp)
+        // bloom, while the radar's small map labels take less
+        // (and the text-dense screens take least of all). The
+        // softness blur is equal on both after the approved
+        // lighter tune (0.5dp each).
+        assertEquals(appWide.blurRadiusDp, radar.blurRadiusDp, 0f)
         assertTrue(appWide.glowAlpha > radar.glowAlpha)
         assertTrue(appWide.glowBlurRadiusDp > radar.glowBlurRadiusDp)
     }
@@ -188,7 +190,7 @@ class CrtFilterTest {
         assertEquals(0.01f, dense.grainAlpha, 0f)
         assertEquals(0.5f, dense.fringeMaxDp, 0f)
         assertEquals(0.03f, dense.fringeAlpha, 0f)
-        assertEquals(0.5f, dense.blurRadiusDp, 0f)
+        assertEquals(0.25f, dense.blurRadiusDp, 0f)
         assertEquals(0.06f, dense.glowAlpha, 0f)
         assertEquals(6f, dense.glowBlurRadiusDp, 0f)
         assertTrue(dense.isValid())
@@ -230,7 +232,10 @@ class CrtFilterTest {
         assertTrue(radar.fringeAlpha != appWide.fringeAlpha)
         // The pixel stages are pinned separately too — a tune to
         // the app-wide blur/glow must never silently move the radar.
-        assertTrue(radar.blurRadiusDp != appWide.blurRadiusDp)
+        // Blur is the one equal field after the approved lighter
+        // tune (0.5dp on both); each radius is still pinned to its
+        // own exact value in its own test above.
+        assertEquals(radar.blurRadiusDp, appWide.blurRadiusDp, 0f)
         assertTrue(radar.glowAlpha != appWide.glowAlpha)
         assertTrue(radar.glowBlurRadiusDp != appWide.glowBlurRadiusDp)
         assertTrue(radar.blurRadiusDp != dense.blurRadiusDp)
@@ -479,8 +484,9 @@ class CrtFilterTest {
 
     @Test
     fun `blur and glow radii are bounded per screen`() {
-        // Per-screen pixel strengths, in dp: app-wide strongest,
-        // radar lighter (small map labels), text-dense lightest
+        // Per-screen pixel strengths, in dp: app-wide glow
+        // strongest, radar glow lighter (small map labels),
+        // text-dense lightest
         // (small Star4000 text). All inside the validation caps.
         assertEquals(4f, CrtFilter.MAX_BLUR_RADIUS_DP, 0f)
         assertEquals(16f, CrtFilter.MAX_GLOW_BLUR_RADIUS_DP, 0f)
@@ -490,13 +496,13 @@ class CrtFilterTest {
         assertTrue(appWide.blurRadiusDp in 0f..CrtFilter.MAX_BLUR_RADIUS_DP)
         assertTrue(radar.glowBlurRadiusDp in 0f..CrtFilter.MAX_GLOW_BLUR_RADIUS_DP)
         // Px at density 2.625 (a ~400 dpi phone): app-wide blur
-        // 2.625px, halo 21px; radar blur ~1.97px, halo 15.75px;
-        // text-dense blur ~1.31px, halo 15.75px.
-        assertEquals(2.625f, CrtFilter.blurRadiusPx(2.625f, appWide), 0.001f)
+        // ~1.31px, halo 21px; radar blur ~1.31px, halo 15.75px;
+        // text-dense blur ~0.66px, halo 15.75px.
+        assertEquals(1.3125f, CrtFilter.blurRadiusPx(2.625f, appWide), 0.001f)
         assertEquals(21.0f, CrtFilter.glowBlurRadiusPx(2.625f, appWide), 0.001f)
-        assertEquals(1.96875f, CrtFilter.blurRadiusPx(2.625f, radar), 0.001f)
+        assertEquals(1.3125f, CrtFilter.blurRadiusPx(2.625f, radar), 0.001f)
         assertEquals(15.75f, CrtFilter.glowBlurRadiusPx(2.625f, radar), 0.001f)
-        assertEquals(1.3125f, CrtFilter.blurRadiusPx(2.625f, dense), 0.001f)
+        assertEquals(0.65625f, CrtFilter.blurRadiusPx(2.625f, dense), 0.001f)
         assertEquals(15.75f, CrtFilter.glowBlurRadiusPx(2.625f, dense), 0.001f)
     }
 

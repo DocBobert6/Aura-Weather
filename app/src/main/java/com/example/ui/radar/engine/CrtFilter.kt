@@ -72,8 +72,8 @@ import kotlin.math.sqrt
  *   darkened from the centre — at 55% of centre-to-corner it was
  *   already ~0.21 black. Fixed in the 0.3.0 batch.)
  * - Softness blur (Build 4): a real RenderEffect blur of the
- *   composited content — 1.0dp on app-wide screens, 0.75dp on radar
- *   (small map labels stay legible), 0.5dp on text-dense screens
+ *   composited content — 0.5dp on app-wide screens and radar
+ *   (small map labels stay legible), 0.25dp on text-dense screens
  *   (small Star4000 text stays legible).
  * - Bloom (Build 4): a thresholded bloom — the content is blurred
  *   at the strength's glow radius, passed through a threshold
@@ -185,8 +185,8 @@ object CrtFilter {
      * lands on the app-wide / text-dense tunings instead. Identical
      * to the legacy top-level constants above; the tests assert
      * both, so a tune to the app-wide numbers cannot silently move
-     * the radar. Pixel pass is lighter than app-wide so small map
-     * labels stay legible: blur 0.75dp, glow 0.10 at a 6dp halo.
+     * the radar. Pixel pass glow is lighter than app-wide so small
+     * map labels stay legible: blur 0.5dp, glow 0.10 at a 6dp halo.
      */
     val RADAR_STRENGTH = CrtStrength(
         scanlineAlpha = 0.10f,
@@ -196,7 +196,7 @@ object CrtFilter {
         grainAlpha = 0.02f,
         fringeMaxDp = 1.0f,
         fringeAlpha = 0.05f,
-        blurRadiusDp = 0.75f,
+        blurRadiusDp = 0.5f,
         glowAlpha = 0.10f,
         glowBlurRadiusDp = 6f
     )
@@ -208,9 +208,9 @@ object CrtFilter {
      * scanline wave, tint and vignette are all strengthened so the
      * soft tube elements actually read (0.06 -> 0.09, 0.02 -> 0.025,
      * 0.20 -> 0.24), staying under the radar ceiling — the radar
-     * numbers are shared with the widget bake and frozen. Pixel pass
-     * runs strongest here — the content is large enough to take it:
-     * blur 1.0dp, glow 0.12 at an 8dp halo.
+     * numbers are shared with the widget bake and frozen. Pixel
+     * pass glow runs strongest here — the content is large enough
+     * to take it: blur 0.5dp, glow 0.12 at an 8dp halo.
      */
     val APP_WIDE_STRENGTH = CrtStrength(
         scanlineAlpha = 0.09f,
@@ -220,7 +220,7 @@ object CrtFilter {
         grainAlpha = 0.015f,
         fringeMaxDp = 0.75f,
         fringeAlpha = 0.04f,
-        blurRadiusDp = 1.0f,
+        blurRadiusDp = 0.5f,
         glowAlpha = 0.12f,
         glowBlurRadiusDp = 8f
     )
@@ -232,7 +232,7 @@ object CrtFilter {
      * scanlines. Grille OFF (0.0) like app-wide. Scanlines, tint
      * and vignette strengthened with the rest of the treatment
      * (0.04 -> 0.06, 0.015 -> 0.02, 0.14 -> 0.18) but still the
-     * lightest; pixel pass lightest too (blur 0.5dp, glow 0.06 at
+     * lightest; pixel pass lightest too (blur 0.25dp, glow 0.06 at
      * a 6dp halo).
      */
     val TEXT_DENSE_STRENGTH = CrtStrength(
@@ -243,7 +243,7 @@ object CrtFilter {
         grainAlpha = 0.01f,
         fringeMaxDp = 0.5f,
         fringeAlpha = 0.03f,
-        blurRadiusDp = 0.5f,
+        blurRadiusDp = 0.25f,
         glowAlpha = 0.06f,
         glowBlurRadiusDp = 6f
     )
