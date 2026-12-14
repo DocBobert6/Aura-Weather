@@ -1,3 +1,19 @@
+# Aura Weather 0.5.5
+
+The CRT picture is a little sharper now, and scrolling stays clean.
+
+## A lighter CRT softness
+
+- The soft tube blur is gentler across the app and on the radar, so text and map labels read crisper while the glow and scanlines stay as they were.
+- Dark lines no longer appear along the tops of cards while you scroll.
+
+## Notes
+
+- This is an arm64-only APK (`arm64-v8a`); there is no universal build.
+- The signed release APK installs straight over 0.5.4 (same signing key) — no uninstall, no data wipe. It will not install over a debug build (different signing key); uninstall the debug build first, which wipes app data.
+
+---
+
 # Aura Weather 0.5.4
 
 The CRT look now has real softness and glow, and the header sun mark sits directly on the navy.
