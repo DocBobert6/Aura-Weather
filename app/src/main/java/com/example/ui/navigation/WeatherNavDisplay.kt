@@ -227,6 +227,13 @@ fun WeatherNavDisplay(
                         // here: it draws its own pixel pass at the
                         // radar tuning inside RadarEngineScreen, so
                         // the map is never softened twice.
+                        // The navy background sits INSIDE the effected
+                        // layer (after crtTubeSoftness in the chain):
+                        // without it the gaps between cards are
+                        // transparent black inside the layer, and the
+                        // blur mixes card edges with that transparency,
+                        // leaving a dark fringe at card edges that
+                        // reads as black lines while scrolling.
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -234,6 +241,7 @@ fun WeatherNavDisplay(
                                     crtStrength,
                                     crtFilterEnabled && currentDestination != ScreenDestination.Radar
                                 )
+                                .background(RetroTokens.Background)
                         ) {
                             ScreenContent(
                                 destination = currentDestination,
@@ -294,6 +302,13 @@ fun WeatherNavDisplay(
                 // content's own layer, at the overlay's strength.
                 // Radar excluded here (its own pixel pass inside
                 // RadarEngineScreen); below API 31 a no-op.
+                // The navy background sits INSIDE the effected layer
+                // (after crtTubeSoftness in the chain): without it
+                // the gaps between cards are transparent black
+                // inside the layer, and the blur mixes card edges
+                // with that transparency, leaving a dark fringe at
+                // card edges that reads as black lines while
+                // scrolling.
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -301,6 +316,7 @@ fun WeatherNavDisplay(
                             crtStrength,
                             crtFilterEnabled && currentDestination != ScreenDestination.Radar
                         )
+                        .background(RetroTokens.Background)
                 ) {
                     ScreenContent(
                         destination = currentDestination,
