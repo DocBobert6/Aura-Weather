@@ -74,11 +74,11 @@ import kotlin.math.sqrt
  * - Softness blur (Build 4): a real RenderEffect blur of the
  *   composited content — 0.5dp on app-wide screens and radar
  *   (small map labels stay legible), 0.25dp on text-dense screens
- *   (small Star4000 text stays legible).
+ *   (small Barlow Condensed text stays legible).
  * - Bloom (Build 4): a thresholded bloom — the content is blurred
  *   at the strength's glow radius, passed through a threshold
  *   ([GLOW_THRESHOLD]) so only brights survive, and Screen-blended
- *   back over the sharp content at the strength's glow alpha.
+ *   back over the softened content at the strength's glow alpha.
  *   Dark navy contributes ~nothing ([bloomContribution]), so the
  *   basemap and navy panels stay clean while yellow headers, white
  *   text and bright icons halo softly, the way the reference photo's
@@ -139,8 +139,8 @@ object CrtFilter {
      * tight one. The mask stages (scanlines, tint, vignette) stay
      * strongest on radar; the pixel stages run strongest on
      * app-wide screens, where the content is large enough to take
-     * them, and lightest on text-dense screens, where small Star4000
-     * text must stay legible — so blur/glow order
+     * them, and lightest on text-dense screens, where small
+     * Barlow Condensed text must stay legible — so blur/glow order
      * TEXT_DENSE < RADAR < APP_WIDE while the mask order stays
      * RADAR > APP_WIDE > TEXT_DENSE.
      */
@@ -227,12 +227,13 @@ object CrtFilter {
 
     /**
      * Text-dense tuning (daily list is inside Home, so this is the
-     * Alerts and Settings screens): lightest of the three, so small
-     * Star4000 text stays legible with no shimmer against the
-     * scanlines. Grille OFF (0.0) like app-wide. Scanlines, tint
-     * and vignette strengthened with the rest of the treatment
-     * (0.04 -> 0.06, 0.015 -> 0.02, 0.14 -> 0.18) but still the
-     * lightest; pixel pass lightest too (blur 0.25dp, glow 0.06 at
+     * Alerts and Settings screens): lightest of the three, so
+     * small Barlow Condensed text stays legible with no shimmer
+     * against the scanlines. Grille OFF (0.0) like app-wide.
+     * Scanlines, tint and vignette strengthened with the rest of
+     * the treatment (0.04 -> 0.06, 0.015 -> 0.02, 0.14 -> 0.18)
+     * but still the lightest; pixel pass lightest too (blur
+     * 0.25dp, glow 0.06 at
      * a 6dp halo).
      */
     val TEXT_DENSE_STRENGTH = CrtStrength(

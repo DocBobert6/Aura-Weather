@@ -332,24 +332,44 @@ fun CrtAppWideOverlay(
  * the graphics layer: this Compose version's own RenderEffect is a
  * sealed class with only BlurEffect / OffsetEffect subclasses — it
  * has no color-filter or blend-mode factories, so the thresholded
- * bloom can only be built on the platform class. The chain, inside
- * out:
- * 1. Bloom (inner): the content blurred wide at the strength's glow
+ * bloom can only be built on the platform class. The chain:
+ * 1. Softness (base): a plain blur at the strength's blur radius
+ *    over the content — the overall softness of the tube. The
+ *    overlay's own scanlines / tint / vignette are NOT in this
+ *    chain (they sit above it, crisp), so the mask stays readable
+ *    while the picture underneath softens.
+ * 2. Bloom: the content blurred wide at the strength's glow
  *    radius, then passed through a threshold [ColorMatrix] so only
  *    brights survive — [CrtFilter.glowMatrixScale] /
  *    [CrtFilter.glowMatrixOffset] are the matrix row, the pure model
  *    of which is [CrtFilter.bloomContribution] (dark navy maps to
- *    exactly 0, white maps to ~0.13–0.16) — then Screen-blended back
- *    over the sharp content. Screen is commutative, so the blend
- *    order does not matter; the result is sharp content plus a soft
- *    halo around the brights, the way the reference photo's yellow
- *    numbers bleed into the dark. The threshold is per-channel, so
- *    yellow blooms yellow and white blooms white.
- * 2. Softness (outer): a plain blur at the strength's blur radius
- *    over the whole bloomed result, halo included — the overall
- *    softness of the tube. The overlay's own scanlines / tint /
- *    vignette are NOT in this chain (they sit above it, crisp), so
- *    the mask stays readable while the picture underneath softens.
+ *    exactly 0, white maps to ~0.13–0.16) — then Screen-blended
+ *    over the softened base. The result is softened content plus a
+ *    soft halo around the brights, the way the reference photo's
+ *    yellow numbers bleed into the dark. The threshold is
+ *    per-channel, so yellow blooms yellow and white blooms white.
+ *
+ * Bounds (the 0.5.5 black bar): a blur's output bounds expand past
+ * the layer by its kernel extent, so the wide bloom blur's output
+ * reaches well outside the content Box on every side. In that
+ * expanded region the thresholded copy is opaque black — CLAMP
+ * replicates the opaque navy edge pixel and the matrix maps navy
+ * to 0 while its alpha row keeps alpha 1 — so blending it against
+ * a sharp copy (transparent outside the layer) Screen-blends to
+ * opaque black there. With no clip on the layer that black strip
+ * painted over whatever was drawn before the content: on device
+ * a pure-black bar over the header's bottom edge, exactly the
+ * bloom kernel's extent tall, with the softness blur then mixing
+ * that black into the content's first rows as a dark gradient.
+ * Two guards, neither of which moves a tuning number: the layer
+ * is clipped to its bounds in [Modifier.crtTubeSoftness] (the
+ * same clip Modifier.blur applies, because blurred content
+ * renders a larger area than its bounds), and the softness blur
+ * is the blend's base instead of a blur over the blend, so the
+ * content's edge rows sample the CLAMP-replicated edge colour
+ * rather than the expanded region's black. The halo is no longer
+ * softened by the extra 0.5dp on top of its own wide blur — a
+ * negligible change to an 8dp (6dp radar/text-dense) halo.
  *
  * Returns null when the strength asks for no pixel pass at all
  * (blur 0 and glow 0). API gate: this is @RequiresApi(S) and is
@@ -366,8 +386,24 @@ fun tubeRenderEffect(
     strength: CrtFilter.CrtStrength,
     density: Float
 ): RenderEffect? {
+    // Softness (base): blur the content itself. This is the blend's
+    // base input, NOT a blur over the blend — see the bounds note
+    // above: a blur over the blend would sample the blend's
+    // expanded opaque-black region into the content's edge rows.
+    // With no softness the base is the sharp content (offset 0,0
+    // is the identity input).
+    val softPx = if (strength.blurRadiusDp > 0f) {
+        CrtFilter.blurRadiusPx(density, strength)
+    } else {
+        0f
+    }
+    val base: PlatformRenderEffect = if (softPx > 0f) {
+        PlatformRenderEffect.createBlurEffect(softPx, softPx, Shader.TileMode.CLAMP)
+    } else {
+        PlatformRenderEffect.createOffsetEffect(0f, 0f)
+    }
     var effect: PlatformRenderEffect? = null
-    // Bloom (inner): wide blur -> threshold -> Screen over sharp.
+    // Bloom: wide blur -> threshold -> Screen over the softened base.
     if (strength.glowAlpha > 0f) {
         val glowPx = CrtFilter.glowBlurRadiusPx(density, strength)
         if (glowPx > 0f) {
@@ -391,18 +427,15 @@ fun tubeRenderEffect(
             )
             effect = PlatformRenderEffect.createBlendModeEffect(
                 thresholdedBlur,
-                PlatformRenderEffect.createOffsetEffect(0f, 0f),
+                base,
                 BlendMode.SCREEN
             )
         }
     }
-    // Softness (outer): blur the whole bloomed result.
-    if (strength.blurRadiusDp > 0f) {
-        val softPx = CrtFilter.blurRadiusPx(density, strength)
-        if (softPx > 0f) {
-            val soft = PlatformRenderEffect.createBlurEffect(softPx, softPx, Shader.TileMode.CLAMP)
-            effect = if (effect == null) soft else PlatformRenderEffect.createChainEffect(soft, effect)
-        }
+    // No bloom: the softness blur alone, if the strength asks for
+    // one. (Blur 0 and glow 0 returns null, as before.)
+    if (effect == null && softPx > 0f) {
+        effect = base
     }
     return effect?.asComposeRenderEffect()
 }
@@ -442,5 +475,16 @@ fun Modifier.crtTubeSoftness(
     val density = LocalDensity.current.density
     val effect = remember(strength, density) { tubeRenderEffect(strength, density) }
     if (effect == null) return this
-    return graphicsLayer { renderEffect = effect }
+    return graphicsLayer {
+        // Clip to the layer's bounds: the bloom blur's output
+        // expands past them (see tubeRenderEffect's bounds note),
+        // and unclipped that expanded region painted opaque black
+        // over the header above the content — the 0.5.5 black bar.
+        // Modifier.blur clips its layer for the same reason. The
+        // content itself never needs to draw outside its Box: the
+        // header / ticker / nav chrome are siblings in flow, and
+        // the radar chrome is composed above the map, not in it.
+        clip = true
+        renderEffect = effect
+    }
 }

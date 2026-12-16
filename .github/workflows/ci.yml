@@ -38,9 +38,7 @@ jobs:
       # both SIL OFL 1.1, replace them). No Star4000 font file or
       # reference may come back in code, resources, tests, or the
       # README. Scope note: RELEASE_NOTES.md is historical record and
-      # is not scanned; CrtFilter.kt is excluded in this stage only
-      # because the black-bar/CRT stage owns that file next and will
-      # scrub its three comment mentions there.
+      # is not scanned.
       - name: No Star4000 fonts or references (Build 5 licence guard)
         run: |
           set -euo pipefail
@@ -48,7 +46,7 @@ jobs:
             echo "Star4000 font file present in res/font"
             exit 1
           fi
-          if grep -rni "star4000" app/src README.md --exclude=CrtFilter.kt; then
+          if grep -rni "star4000" app/src README.md; then
             echo "Star4000 reference present (see Build 5 two-font swap)"
             exit 1
           fi
