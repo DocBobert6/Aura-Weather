@@ -95,6 +95,9 @@ import com.example.domain.model.MinutePrecip
 import com.example.domain.model.Place
 import com.example.domain.model.RegionalPoint
 import com.example.domain.model.WeatherCondition
+import com.example.ui.theme.FjallaOne
+import com.example.ui.widget.retroCaps
+import com.example.ui.widget.retroGlyphSafe
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -221,7 +224,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = star4000Safe(state.errorMessage),
+                            text = retroCaps(retroGlyphSafe(state.errorMessage)),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -383,7 +386,7 @@ private fun NoPlaceCard(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Aura Weather works anywhere. Use your current location, or add a place in Settings - no place is chosen for you.",
+                text = "AURA WEATHER WORKS ANYWHERE. USE YOUR CURRENT LOCATION, OR ADD A PLACE IN SETTINGS - NO PLACE IS CHOSEN FOR YOU.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = RetroTokens.TextSecondary
             )
@@ -410,16 +413,6 @@ private fun NoPlaceCard(
     }
 }
 
-/**
- * Star4000 has no en dash (U+2013), em dash (U+2014), or ellipsis
- * (U+2026) glyphs — they render blank. Strings rendered in a Star4000
- * style pass through here so a stray dash never vanishes (L-8). The
- * only live case is the offline error message ("Network offline — …",
- * from the repository), which renders in bodyMedium here.
- */
-private fun star4000Safe(text: String): String =
-    text.replace("\u2014", "-").replace("\u2013", "-").replace("\u2026", "...")
-
 @Composable
 private fun LoadErrorCard(message: String, onRetry: () -> Unit) {
     RetroPanel(shape = RetroShapes.medium, modifier = Modifier.fillMaxWidth()) {
@@ -439,7 +432,7 @@ private fun LoadErrorCard(message: String, onRetry: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = star4000Safe(message),
+                text = retroCaps(retroGlyphSafe(message)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = RetroTokens.TextSecondary
             )
@@ -542,7 +535,7 @@ private fun PlaceRow(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = if (p.stateCode.isNotBlank()) "${p.name}, ${p.stateCode}" else p.name,
+                                    text = (if (p.stateCode.isNotBlank()) "${p.name}, ${p.stateCode}" else p.name).uppercase(),
                                     color = if (isCurrent) {
                                         RetroTokens.Yellow
                                     } else {
@@ -702,14 +695,12 @@ private fun HeroWeatherCard(
             // Optically centered on the numerals: the degree glyph hangs
             // off the right edge, so the numerals' visual center sits
             // left of the geometric center - a rightward shift puts the
-            // numerals themselves on the panel center line. Measured,
-            // not guessed (0.3.3 item 3): star4000_large at 72sp gives
-            // the degree glyph a 1233/2048 em advance = 43.3dp, so the
-            // digits' ink center sits half that advance (21.7dp) left
-            // of the string's geometric center. Robert's screenshot
-            // agrees: with the old 8dp shift the digits' mass center
-            // was still 31px left of the panel center, i.e. ~12-14dp
-            // more, for 20-22dp total. 22dp is the rounded value.
+            // numerals themselves on the panel center line. Re-derived
+            // for Fjalla One (Build 5), measured from the TTF with
+            // fontTools: the degree glyph advances 879/2048 em, so at
+            // 72sp it is 30.9dp wide and the digits' ink center sits
+            // half that (15.5dp) left of the string's geometric center.
+            // 15dp is the rounded value (the old face needed 22dp).
             // Fahrenheit form only: a metric "NN C" string carries a
             // second trailing glyph and would want a larger shift.
             Text(
@@ -720,7 +711,7 @@ private fun HeroWeatherCard(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .offset(x = 22.dp)
+                    .offset(x = 15.dp)
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -951,7 +942,7 @@ private fun HourlyForecastCard(
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
                                 text = temp.uppercase(),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FjallaOne),
                                 fontWeight = FontWeight.SemiBold,
                                 color = RetroTokens.Yellow
                             )
@@ -968,7 +959,7 @@ private fun HourlyForecastCard(
                                     )
                                     Text(
                                         text = "$pop%",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontFamily = FjallaOne),
                                         fontWeight = FontWeight.Bold,
                                         color = RetroTokens.TextPrimary
                                     )
@@ -1085,7 +1076,7 @@ private fun DailyForecastCard(
                         )
                         Text(
                             text = if (pop > 0) "$pop%" else "",
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, fontFamily = FjallaOne),
                             color = RetroTokens.TextPrimary,
                             textAlign = TextAlign.Center
                         )
@@ -1114,7 +1105,7 @@ private fun DailyForecastCard(
                     )
 
                     Text(
-                        text = amountText,
+                        text = amountText.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         color = RetroTokens.TextSecondary,
                         textAlign = TextAlign.End,
@@ -1328,7 +1319,7 @@ private fun DetailMiniCard(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = title,
+                        text = title.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
@@ -1340,7 +1331,7 @@ private fun DetailMiniCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = mainValue,
+                text = mainValue.uppercase(),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -1349,7 +1340,7 @@ private fun DetailMiniCard(
             Spacer(modifier = Modifier.height(4.dp))
 
             Text(
-                text = subValue,
+                text = subValue.uppercase(),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                 maxLines = 1,
@@ -1403,7 +1394,7 @@ private fun AirAndPollenSummaryCard(
                         shape = RoundedCornerShape(8.dp)
                     ) {
                         Text(
-                            text = category,
+                            text = category.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = aqiColor,
@@ -1415,7 +1406,7 @@ private fun AirAndPollenSummaryCard(
                 // Guidance wraps (was maxLines = 1 + Ellipsis, which cut
                 // it off mid-word: "…little or no health r…").
                 Text(
-                    text = state?.airQuality?.healthGuidance ?: "Air quality data is unavailable.",
+                    text = (state?.airQuality?.healthGuidance ?: "Air quality data is unavailable.").uppercase(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                 )
@@ -1481,7 +1472,7 @@ private fun SunAndMoonSummaryCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = sunrise,
+                        text = sunrise.uppercase(),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = RetroTokens.TextPrimary
@@ -1497,7 +1488,7 @@ private fun SunAndMoonSummaryCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = sunset,
+                        text = sunset.uppercase(),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = RetroTokens.TextPrimary

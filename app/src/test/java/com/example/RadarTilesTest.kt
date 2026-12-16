@@ -143,8 +143,8 @@ class RadarTilesTest {
     }
 
     @Test
-    fun testRadarFrameLabel_star4000SafeCharsOnly() {
-        // Labels render in the Star4000 font: no en/em dash or
+    fun testRadarFrameLabel_retroSafeCharsOnly() {
+        // Labels render in the retro faces: no en/em dash or
         // ellipsis — only A-Z, 0-9 and spaces, over the full range.
         val now = java.time.Instant.parse("2026-11-10T01:00:00Z")
         val labels = (-48 * 60..48 * 60 step 15).map { radarFrameLabel(now.plusSeconds(it * 60L), now) }

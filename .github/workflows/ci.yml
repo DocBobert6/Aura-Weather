@@ -33,6 +33,26 @@ jobs:
             exit 1
           fi
 
+      # Build 5 (v0.5.6) two-font swap: the old Star4000 faces are
+      # removed for licence reasons (Fjalla One + Barlow Condensed,
+      # both SIL OFL 1.1, replace them). No Star4000 font file or
+      # reference may come back in code, resources, tests, or the
+      # README. Scope note: RELEASE_NOTES.md is historical record and
+      # is not scanned; CrtFilter.kt is excluded in this stage only
+      # because the black-bar/CRT stage owns that file next and will
+      # scrub its three comment mentions there.
+      - name: No Star4000 fonts or references (Build 5 licence guard)
+        run: |
+          set -euo pipefail
+          if ls app/src/main/res/font/ | grep -i star4000; then
+            echo "Star4000 font file present in res/font"
+            exit 1
+          fi
+          if grep -rni "star4000" app/src README.md --exclude=CrtFilter.kt; then
+            echo "Star4000 reference present (see Build 5 two-font swap)"
+            exit 1
+          fi
+
       # 0.4.2 main-widget load failure: RemoteViews only inflates
       # @RemoteView-annotated classes. 0.4.2 put six plain <View>
       # spacers in widget_main.xml and the whole main widget failed

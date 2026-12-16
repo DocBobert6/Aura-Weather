@@ -2,7 +2,7 @@
 <!-- Classic RemoteViews hourly-strip widget (Item 3). A wide 4x1
      strip: place name above 4-6 hour columns (the receiver hides the
      columns past the placement width). Text is BITMAP-rendered
-     Star4000 (WidgetTextBitmapRenderer): the @font/ XML route failed
+     retro text (WidgetTextBitmapRenderer): the @font/ XML route failed
      on the Pixel launcher (all widgets rendered system sans, proved
      2026-11-16), so every text run is an ImageView fed by
      setImageViewBitmap, with the string as its content description.

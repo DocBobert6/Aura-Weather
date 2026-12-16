@@ -43,7 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.AlertSeverity
-import com.example.ui.theme.Star4000Small
+import com.example.ui.theme.BarlowCondensed
 
 /**
  * Shared pill primitives for Phase 2.3. Every floating bar, pill control,
@@ -191,7 +191,7 @@ fun NavPillItem(
         }
         Spacer(modifier = Modifier.height(2.dp))
         Text(
-            text = label,
+            text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             color = if (selected) {
                 RetroTokens.Yellow
@@ -344,12 +344,12 @@ private fun SegmentOption(
                 )
         )
         Text(
-            text = label,
+            text = label.uppercase(),
             // labelMedium is not defined in the app Typography, so it
             // falls back to Material3's default sans face. The switcher
             // labels (Air & Pollen / Sun & Moon, radar layers) take the
-            // Star4000Small face explicitly (audit fix F).
-            style = MaterialTheme.typography.labelMedium.copy(fontFamily = Star4000Small),
+            // BarlowCondensed face explicitly (audit fix F).
+            style = MaterialTheme.typography.labelMedium.copy(fontFamily = BarlowCondensed),
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             // The colour tracks the indicator alpha, so it stays readable
             // through the morph: a binary selected/unselected colour snaps

@@ -2,7 +2,7 @@
 <!-- Classic RemoteViews main widget (Item 3). Default 2x2 square,
      stretches to 4x2. Static retro chrome: navy panel, blue border,
      yellow logo box and temp, ticker-blue strip with one fact per
-     update. Text is BITMAP-rendered Star4000 (WidgetTextBitmapRenderer):
+     update. Text is BITMAP-rendered retro text (WidgetTextBitmapRenderer):
      the @font/ XML route failed on the Pixel launcher (all widgets
      rendered system sans, proved 2026-11-16), so every text run is an
      ImageView fed by setImageViewBitmap, with the string as its content

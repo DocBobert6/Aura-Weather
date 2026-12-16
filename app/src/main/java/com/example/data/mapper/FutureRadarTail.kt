@@ -65,7 +65,7 @@ private val forecastEndTimeFormat: DateTimeFormatter =
 
 /**
  * The honest tail note for a forecast that ends at [endTime] (UTC):
- * "FORECAST ENDS ABOUT 11:00 UTC". Star4000-safe: capitals, digits,
+ * "FORECAST ENDS ABOUT 11:00 UTC". Retro-safe: capitals, digits,
  * spaces and a colon (colons already appear in displayed times).
  */
 fun formatForecastEndNote(endTime: Instant): String =
@@ -149,7 +149,7 @@ fun capFutureFrames(
 
 /**
  * Format a byte count the way the radar cost texts do: "334 B",
- * "28 KB", "3.5 MB" (one decimal, ".0" stripped). Star4000-safe:
+ * "28 KB", "3.5 MB" (one decimal, ".0" stripped). Retro-safe:
  * capitals, digits, spaces and periods only. Negative input is
  * treated as 0 — a byte count is never negative.
  */

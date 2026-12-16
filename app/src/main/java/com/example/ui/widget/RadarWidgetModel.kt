@@ -28,7 +28,7 @@ import kotlin.math.tan
  *
  * Shape (4x2, classic RemoteViews): a static composited bitmap —
  * newest MRMS frame over the Esri dark-gray basemap, CRT baked in —
- * plus a small Star4000 label line. Tap opens the radar engine.
+ * plus a small retro label line. Tap opens the radar engine.
  *
  * Stepping: the refresh cycle steps now / +15 / +30 on successive
  * 15-min refreshes. The step is derived from the wall clock

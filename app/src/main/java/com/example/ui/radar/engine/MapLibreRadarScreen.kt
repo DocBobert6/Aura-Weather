@@ -658,14 +658,14 @@ private fun EngineSourceCostPanel(sourceLabel: String, costText: String?) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "SOURCE: $sourceLabel",
+                text = "SOURCE: ${sourceLabel.uppercase()}",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = RetroTokens.Yellow
             )
             if (costText != null) {
                 Text(
-                    text = costText,
+                    text = costText.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = RetroTokens.TextSecondary

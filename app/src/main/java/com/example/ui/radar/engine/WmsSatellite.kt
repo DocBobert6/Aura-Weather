@@ -540,7 +540,7 @@ fun isXmlErrorBody(bytes: ByteArray): Boolean {
  * passes the real byte count of the full GetMap it just fetched
  * (e.g. 854,026 → `"854 KB PER SWITCH"`). Formatting is
  * [formatDataSize] (one decimal for KB/MB, whole bytes below 1 KB).
- * Star4000-safe: capitals, digits, spaces and periods only.
+ * Retro-safe: capitals, digits, spaces and periods only.
  */
 fun satelliteCostText(bytesFetched: Long): String =
     "${formatDataSize(bytesFetched)} PER SWITCH"

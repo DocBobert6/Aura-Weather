@@ -208,7 +208,7 @@ private fun EmptyAlertsCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "No active watches, warnings, or advisories currently issued for this place by the National Weather Service.",
+                text = "NO ACTIVE WATCHES, WARNINGS, OR ADVISORIES CURRENTLY ISSUED FOR THIS PLACE BY THE NATIONAL WEATHER SERVICE.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = RetroTokens.TextSecondary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -266,7 +266,7 @@ private fun AlertExpandableCard(
                     shape = AuraShapes.pill
                 ) {
                     Text(
-                        text = badgeText,
+                        text = badgeText.uppercase(),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
@@ -284,7 +284,7 @@ private fun AlertExpandableCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = alert.event,
+                text = alert.event.uppercase(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = RetroTokens.TextPrimary
@@ -345,7 +345,7 @@ private fun AlertExpandableCard(
                             color = RetroTokens.TextSecondary
                         )
                         Text(
-                            text = alert.areaDesc,
+                            text = alert.areaDesc.uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextPrimary,
                             modifier = Modifier.padding(top = 2.dp)
@@ -361,7 +361,7 @@ private fun AlertExpandableCard(
                         color = RetroTokens.TextSecondary
                     )
                     Text(
-                        text = alert.description,
+                        text = alert.description.uppercase(),
                         style = MaterialTheme.typography.bodySmall,
                         color = RetroTokens.TextPrimary,
                         modifier = Modifier.padding(top = 2.dp)
@@ -376,7 +376,7 @@ private fun AlertExpandableCard(
                             color = RetroTokens.Yellow
                         )
                         Text(
-                            text = alert.instruction,
+                            text = alert.instruction.uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextPrimary,
                             modifier = Modifier.padding(top = 2.dp)

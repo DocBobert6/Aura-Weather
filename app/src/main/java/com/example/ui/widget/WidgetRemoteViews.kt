@@ -20,7 +20,7 @@ import java.util.Locale
  * a network fetch from the widget, never invented weather):
  *
  * - [R.layout.widget_main]: the 2x2 square default (stretches to 4x2) —
- *   logo box, condition icon + big Star4000 temp, place, condition,
+ *   logo box, condition icon + big Fjalla One temp, place, condition,
  *   high/low, updated line, and the ticker-blue strip with one fact.
  * - [R.layout.widget_strip]: the 4x1 hourly strip — place name plus
  *   4–6 hour columns ([stripHourCount] by placement width).
@@ -39,13 +39,13 @@ import java.util.Locale
  * to bitmaps at the computed pixel size, which works on all API
  * levels (minSdk 24).
  *
- * Text is BITMAP-rendered Star4000 (see [WidgetTextBitmapRenderer]):
+ * Text is BITMAP-rendered retro text (see [WidgetTextBitmapRenderer]):
  * the @font/ XML route failed on Robert's Pixel launcher — all three
  * widgets rendered system sans despite
- * `android:fontFamily="@font/star4000_*"` in the layouts (proved
+ * `android:fontFamily="@font/..."` in the layouts (proved
  * 2026-11-16 by rendering the actual TTFs and comparing letterforms
  * against his screenshot) — so no layout here relies on @font/ any
- * more. Every text run is drawn with the Star4000 Typeface on a Canvas
+ * more. Every text run is drawn with the bundled Typefaces on a Canvas
  * into a small bitmap and set via `setImageViewBitmap`, with the run's
  * string as the ImageView's content description. Bitmap text is not
  * selectable or readable as text by accessibility services; the app

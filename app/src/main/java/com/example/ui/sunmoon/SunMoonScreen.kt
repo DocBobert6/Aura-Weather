@@ -237,7 +237,7 @@ fun SunMoonScreen(
                         Spacer(modifier = Modifier.height(4.dp))
 
                         Text(
-                            text = if (lunar != null) "$illPercent% illuminated disk" else "--",
+                            text = if (lunar != null) "$illPercent% ILLUMINATED DISK" else "--",
                             style = MaterialTheme.typography.bodyMedium,
                             color = RetroTokens.TextSecondary
                         )
@@ -273,13 +273,13 @@ fun SunMoonScreen(
 
                         Row {
                             Text(
-                                text = "MOONRISE ${lunar?.moonrise?.let { timeFormatter.format(it) } ?: "--"}",
+                                text = "MOONRISE ${lunar?.moonrise?.let { timeFormatter.format(it).uppercase() } ?: "--"}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = RetroTokens.TextSecondary
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = "MOONSET ${lunar?.moonset?.let { timeFormatter.format(it) } ?: "--"}",
+                                text = "MOONSET ${lunar?.moonset?.let { timeFormatter.format(it).uppercase() } ?: "--"}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = RetroTokens.TextSecondary
                             )
@@ -355,13 +355,13 @@ private fun PhaseCell(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = label,
+            text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = RetroTokens.TextPrimary
         )
         Text(
-            text = formatPhaseDate(date),
+            text = formatPhaseDate(date).uppercase(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = RetroTokens.Yellow
@@ -537,7 +537,7 @@ private fun SunTimeRow(label: String, time: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = label,
+            text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = RetroTokens.TextSecondary
@@ -590,7 +590,7 @@ private fun SunTimeRow2(label: String, today: String, tomorrow: String) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = label,
+            text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             color = RetroTokens.TextSecondary,
@@ -667,7 +667,7 @@ private fun TwilightCard(
                 color = RetroTokens.TextSecondary
             )
             Text(
-                text = morning,
+                text = morning.uppercase(),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = RetroTokens.TextPrimary
@@ -681,7 +681,7 @@ private fun TwilightCard(
                 color = RetroTokens.TextSecondary
             )
             Text(
-                text = evening,
+                text = evening.uppercase(),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = RetroTokens.TextPrimary

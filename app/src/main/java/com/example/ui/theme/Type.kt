@@ -9,29 +9,42 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 /**
- * Star4000 type (R1 of the retro reskin). The WeatherStar 4000 faces,
- * originally created by Nick Smith (twcclassics.com), redistributed in the
- * MIT-licensed ws4kp / FUN-WeatherStar-4000 fan projects — credited in
- * Settings > Data Sources & Attribution. Large is the display face
- * (headings, big temperatures); Small is the label/body face. All retro
- * text is uppercase (the screens uppercase in R2–R4).
+ * Two-font retro type (Build 5, v0.5.6). Fjalla One (Regular) carries
+ * numerals and temperatures; Barlow Condensed (Bold) carries names,
+ * headers, and body/sentence text. Both are SIL Open Font License 1.1
+ * (see licenses/ in the repo root, credited in Settings > Data
+ * Sources & Attribution). Mapping rule: a style whose content is a
+ * number or temperature uses Fjalla One; a style whose content is
+ * words — including mixed label-plus-value strings such as
+ * "FEELS LIKE 25°" and ticker facts — uses Barlow Condensed, so a
+ * mixed string never changes face mid-line. Pure-temperature runs
+ * inside word-styled surfaces (hourly strip, regional map) override
+ * to Fjalla One explicitly at the call site. All retro text stays
+ * all-caps: both faces have lowercase, so call sites uppercase
+ * explicitly (see retroCaps) instead of relying on caps-only glyphs.
  */
-val Star4000Large = FontFamily(
-    Font(R.font.star4000_large, FontWeight.Normal),
-    Font(R.font.star4000_large, FontWeight.Bold)
+val FjallaOne = FontFamily(
+    Font(R.font.fjalla_one_regular, FontWeight.Normal),
+    Font(R.font.fjalla_one_regular, FontWeight.Medium),
+    Font(R.font.fjalla_one_regular, FontWeight.SemiBold),
+    Font(R.font.fjalla_one_regular, FontWeight.Bold)
 )
 
-val Star4000Small = FontFamily(
-    Font(R.font.star4000_small, FontWeight.Normal),
-    Font(R.font.star4000_small, FontWeight.Bold)
+val BarlowCondensed = FontFamily(
+    Font(R.font.barlow_condensed_bold, FontWeight.Normal),
+    Font(R.font.barlow_condensed_bold, FontWeight.Medium),
+    Font(R.font.barlow_condensed_bold, FontWeight.SemiBold),
+    Font(R.font.barlow_condensed_bold, FontWeight.Bold)
 )
 
-// Set of Material typography styles (Phase 2.2 type tokens, re-faced
-// Star4000 in R1). L-8: every style the app actually uses is defined
-// here at its Material 3 default size, so the retro face applies
-// app-wide instead of falling back to default sans for most text.
-// Star4000 has NO en dash, em dash, or ellipsis glyphs — strings
-// rendered in these styles must not contain them (see star4000Safe).
+// Set of Material typography styles (Phase 2.2 type tokens). L-8:
+// every style the app actually uses is defined here at its Material 3
+// default size, so the retro faces apply app-wide instead of falling
+// back to default sans for most text. Glyph coverage was verified
+// from both TTF cmaps: digits, degree, %, /, :, -, +, middot,
+// parentheses, accented Latin, micro sign and superscript three are
+// all present in both faces; only subscript digits are missing from
+// Barlow Condensed (see retroGlyphSafe).
 // The hero temperature is a display token with tabular
 // numbers ("tnum"), so the temperature cannot jitter as its digits change.
 val Typography =
@@ -39,45 +52,45 @@ val Typography =
     // Hero temperature (Home): large display style, tabular figures.
     displayLarge =
       TextStyle(
-        fontFamily = Star4000Large,
+        fontFamily = FjallaOne,
         fontWeight = FontWeight.Bold,
         fontSize = 72.sp,
         lineHeight = 76.sp,
         letterSpacing = 0.sp,
         fontFeatureSettings = "tnum",
       ),
-    // Big AQI number (Air Quality screen): the display face at the
+    // Big AQI number (Air Quality screen): the numeral face at the
     // Material 3 default size — the size is unchanged, only the face.
     displayMedium =
       TextStyle(
-        fontFamily = Star4000Large,
+        fontFamily = FjallaOne,
         fontWeight = FontWeight.Normal,
         fontSize = 45.sp,
         lineHeight = 52.sp,
         letterSpacing = 0.sp,
       ),
-    // Detail-card main values (Home): display face, M3 default size.
+    // Detail-card main values (Home): numeral face, M3 default size.
     headlineSmall =
       TextStyle(
-        fontFamily = Star4000Large,
+        fontFamily = FjallaOne,
         fontWeight = FontWeight.Normal,
         fontSize = 24.sp,
         lineHeight = 32.sp,
         letterSpacing = 0.sp,
       ),
-    // Place name in the floating top bar.
+    // Place name in the floating top bar (words: Barlow).
     titleLarge =
       TextStyle(
-        fontFamily = Star4000Large,
+        fontFamily = BarlowCondensed,
         fontWeight = FontWeight.SemiBold,
         fontSize = 22.sp,
         lineHeight = 28.sp,
         letterSpacing = 0.sp,
       ),
-    // Condition line under the hero temperature.
+    // Condition line under the hero temperature (words: Barlow).
     titleMedium =
       TextStyle(
-        fontFamily = Star4000Large,
+        fontFamily = BarlowCondensed,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 24.sp,
@@ -86,7 +99,7 @@ val Typography =
     // Settings headings: label/body face, M3 default size.
     titleSmall =
       TextStyle(
-        fontFamily = Star4000Small,
+        fontFamily = BarlowCondensed,
         fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -94,7 +107,7 @@ val Typography =
       ),
     bodyLarge =
       TextStyle(
-        fontFamily = Star4000Small,
+        fontFamily = BarlowCondensed,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
@@ -103,7 +116,7 @@ val Typography =
     // Daily rows, hero "FEELS LIKE" line, guidance text: M3 default size.
     bodyMedium =
       TextStyle(
-        fontFamily = Star4000Small,
+        fontFamily = BarlowCondensed,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -112,7 +125,7 @@ val Typography =
     // Settings body, allergy-index notes: M3 default size.
     bodySmall =
       TextStyle(
-        fontFamily = Star4000Small,
+        fontFamily = BarlowCondensed,
         fontWeight = FontWeight.Normal,
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -121,7 +134,7 @@ val Typography =
     // Section headings, category pills: M3 default size.
     labelMedium =
       TextStyle(
-        fontFamily = Star4000Small,
+        fontFamily = BarlowCondensed,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,
@@ -130,7 +143,7 @@ val Typography =
     // Freshness pill / caption text.
     labelSmall =
       TextStyle(
-        fontFamily = Star4000Small,
+        fontFamily = BarlowCondensed,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp,
