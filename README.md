@@ -6,6 +6,12 @@ The look is the classic late-90s / early-2000s Weather Channel local forecast �
 
 ## Status
 
+0.5.6 — (`versionName "0.5.6"` / `versionCode 26` in
+`app/build.gradle.kts`), arm64-only APK. The type is now Fjalla One
+for numerals and Barlow Condensed for words throughout the app, the
+widgets, and the regional-map labels and temperatures, with the
+all-caps presentation kept, and the black bar under the header is
+fixed; installs straight over 0.5.5.
 0.5.5 — tag `v0.5.5` (`versionName "0.5.5"` / `versionCode 25` in
 `app/build.gradle.kts`), arm64-only APK. The CRT softness is lighter
 now, and dark lines no longer appear at card edges while scrolling;
