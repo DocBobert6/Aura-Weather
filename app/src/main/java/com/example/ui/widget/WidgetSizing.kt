@@ -90,7 +90,7 @@ import kotlin.math.sqrt
  * width instead of the old fixed 320dp / 56dp caps, which is
  * what let runs spill past the widget's edges when dragged narrow.
  *
- * Text stays bitmap-rendered Star4000 throughout
+ * Text stays bitmap-rendered retro type throughout
  * ([WidgetTextBitmapRenderer]): scaling changes the BITMAP
  * rendering size (sp), never switches to a TextView — the @font/
  * XML route failed on Robert's Pixel launcher (all widgets
@@ -199,7 +199,7 @@ const val STRIP_TEMP_SP: Float = 15f
 const val RADAR_LABEL_SP: Float = 11f
 
 /**
- * Bitmap-text line height per sp of text size: Star4000's
+ * Bitmap-text line height per sp of text size: The bundled faces'
  * ascent+descent is ~1.2x the text size, plus the renderer's 1dp
  * padding on each side ([WidgetTextBitmapRenderer.PADDING_DP]).
  * An estimate for stack-height math (the renderer measures exactly

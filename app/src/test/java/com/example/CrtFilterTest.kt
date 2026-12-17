@@ -200,7 +200,7 @@ class CrtFilterTest {
         assertEquals(dense.grilleAlpha, appWide.grilleAlpha, 0f)
         assertTrue(dense.vignetteEdgeAlpha < appWide.vignetteEdgeAlpha)
         assertTrue(dense.grainAlpha < appWide.grainAlpha)
-        // Pixel stages lightest here too, so small Star4000 text
+        // Pixel stages lightest here too, so small retro text
         // stays legible.
         assertTrue(dense.blurRadiusDp < appWide.blurRadiusDp)
         assertTrue(dense.glowAlpha < appWide.glowAlpha)
@@ -487,7 +487,7 @@ class CrtFilterTest {
         // Per-screen pixel strengths, in dp: app-wide glow
         // strongest, radar glow lighter (small map labels),
         // text-dense lightest
-        // (small Star4000 text). All inside the validation caps.
+        // (small retro text). All inside the validation caps.
         assertEquals(4f, CrtFilter.MAX_BLUR_RADIUS_DP, 0f)
         assertEquals(16f, CrtFilter.MAX_GLOW_BLUR_RADIUS_DP, 0f)
         val radar = CrtFilter.RADAR_STRENGTH

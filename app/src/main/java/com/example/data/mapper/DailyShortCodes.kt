@@ -16,13 +16,16 @@ import com.example.domain.model.WeatherCondition
  * dailyDisplayCondition value and this helper, so text and icon can
  * never disagree.
  *
- * Width model (documented 0.3.3 math, star4000_small measured with
- * fontTools): every capital advances 973/2048 em, so at 14sp one
- * char is 973/2048 * 14 = 6.65dp, plus the bodyMedium letter spacing
+ * Width model (Barlow Condensed Bold measured with fontTools,
+ * Build 5): capitals average 468/1000 em and the widest full word
+ * (THUNDERSTORMS, 6174/1000 em over 13 chars) averages 475/1000 em
+ * per char, so the model uses that worst-word average: at 14sp one
+ * char is 475/1000 * 14 = 6.65dp, plus the bodyMedium letter spacing
  * of 0.25sp per char — 6.90dp per char. A space counts at the same
  * full advance, which overestimates words with spaces (a real space
- * advances less), so the estimate is conservative: a word the model
- * says fits really fits. The label is uppercased before measuring,
+ * advances 200/1000 em), so the estimate is conservative: a word the
+ * model says fits really fits (THUNDERSTORMS itself measures 89.7dp
+ * against the model's 89.7dp). The label is uppercased before measuring,
  * matching the row's all-caps style (day names and short codes are
  * already uppercase), so every measured char is a capital.
  *
@@ -57,10 +60,10 @@ import com.example.domain.model.WeatherCondition
  * Pure (no Compose imports).
  */
 
-/** Star4000 Small advance at 14sp bodyMedium, per char, in dp. */
-fun conditionTextAdvanceDpPerChar(): Float = 973f / 2048f * 14f + 0.25f
+/** Barlow Condensed Bold advance at 14sp bodyMedium, per char, in dp. */
+fun conditionTextAdvanceDpPerChar(): Float = 475f / 1000f * 14f + 0.25f
 
-/** Estimated rendered width of [text] at 14sp Star4000 Small, in dp. */
+/** Estimated rendered width of [text] at 14sp Barlow Condensed Bold, in dp. */
 fun estimatedConditionTextWidthDp(text: String): Float =
     text.length * conditionTextAdvanceDpPerChar()
 

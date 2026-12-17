@@ -37,7 +37,7 @@ import com.example.ui.designsystem.AuraShapes
 import com.example.ui.designsystem.RetroPanel
 import com.example.ui.designsystem.RetroShapes
 import com.example.ui.designsystem.RetroTokens
-import com.example.ui.widget.star4000Safe
+import com.example.ui.widget.retroGlyphSafe
 import kotlin.math.roundToInt
 
 @Composable
@@ -167,7 +167,7 @@ fun AirPollenScreen(
                     Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
-                        text = guidance,
+                        text = guidance.uppercase(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = RetroTokens.TextPrimary,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -176,7 +176,7 @@ fun AirPollenScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Source: ${airQuality?.source ?: "Open-Meteo Air Quality"}",
+                        text = "SOURCE: ${(airQuality?.source ?: "Open-Meteo Air Quality").uppercase()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = RetroTokens.TextSecondary
                     )
@@ -207,7 +207,7 @@ fun AirPollenScreen(
                 PollutantCard(
                     title = "PM2.5",
                     label = "Fine Dust",
-                    value = airQuality?.pm25?.let { star4000Safe("$it UG/M3") } ?: "--",
+                    value = airQuality?.pm25?.let { retroGlyphSafe("$it UG/M3") } ?: "--",
                     status = airQuality?.pm25?.let { if (it < 12.0) "Good" else "Moderate" } ?: "--",
                     modifier = Modifier.weight(1f)
                 )
@@ -215,7 +215,7 @@ fun AirPollenScreen(
                 PollutantCard(
                     title = "PM10",
                     label = "Coarse Particles",
-                    value = airQuality?.pm10?.let { star4000Safe("$it UG/M3") } ?: "--",
+                    value = airQuality?.pm10?.let { retroGlyphSafe("$it UG/M3") } ?: "--",
                     status = airQuality?.pm10?.let { if (it < 54.0) "Good" else "Moderate" } ?: "--",
                     modifier = Modifier.weight(1f)
                 )
@@ -223,7 +223,7 @@ fun AirPollenScreen(
                 PollutantCard(
                     title = "OZONE",
                     label = "O3 Level",
-                    value = airQuality?.ozonePpb?.let { star4000Safe("${it.roundToInt()} ppb") } ?: "--",
+                    value = airQuality?.ozonePpb?.let { retroGlyphSafe("${it.roundToInt()} ppb") } ?: "--",
                     status = airQuality?.ozonePpb?.let { if (it < 54.0) "Good" else "Moderate" } ?: "--",
                     modifier = Modifier.weight(1f)
                 )
@@ -256,7 +256,7 @@ fun AirPollenScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = allergy.level.label,
+                            text = allergy.level.label.uppercase(),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = when (allergy.level) {
@@ -268,7 +268,7 @@ fun AirPollenScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = allergy.driver,
+                            text = allergy.driver.uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextSecondary
                         )
@@ -282,7 +282,7 @@ fun AirPollenScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Pollen counts are unavailable - there is no free US pollen source. The allergy index above runs on air quality alone.",
+                        text = "POLLEN COUNTS ARE UNAVAILABLE - THERE IS NO FREE US POLLEN SOURCE. THE ALLERGY INDEX ABOVE RUNS ON AIR QUALITY ALONE.",
                         style = MaterialTheme.typography.bodySmall,
                         color = RetroTokens.TextSecondary
                     )
@@ -303,7 +303,7 @@ private fun PollutantCard(
     RetroPanel(shape = RetroShapes.medium, modifier = modifier) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
-                text = title,
+                text = title.uppercase(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = RetroTokens.TextPrimary
@@ -315,7 +315,7 @@ private fun PollutantCard(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = value,
+                text = value.uppercase(),
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = RetroTokens.Yellow

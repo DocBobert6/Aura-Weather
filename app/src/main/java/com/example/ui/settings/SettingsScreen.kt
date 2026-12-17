@@ -272,7 +272,7 @@ fun SettingsScreen(
                                 color = RetroTokens.TextPrimary
                             )
                             Text(
-                                text = if (useMetric) "SI Metric (°C, km/h, hPa, mm)" else "US Customary (°F, mph, inHg, in)",
+                                text = (if (useMetric) "SI Metric (°C, km/h, hPa, mm)" else "US Customary (°F, mph, inHg, in)").uppercase(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RetroTokens.TextSecondary
                             )
@@ -323,7 +323,7 @@ fun SettingsScreen(
                                 color = RetroTokens.TextPrimary
                             )
                             Text(
-                                text = if (crtFilterEnabled) "90s CRT look on the radar map - scanlines, phosphor mask and vignette" else "Radar map shown without the CRT effect",
+                                text = (if (crtFilterEnabled) "90s CRT look on the radar map - scanlines, phosphor mask and vignette" else "Radar map shown without the CRT effect").uppercase(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RetroTokens.TextSecondary
                             )
@@ -373,7 +373,7 @@ fun SettingsScreen(
                                 color = RetroTokens.TextPrimary
                             )
                             Text(
-                                text = if (alertsEnabled) "Checked every 15 minutes for your selected place" else "Get notified when the NWS issues an alert for your selected place",
+                                text = (if (alertsEnabled) "Checked every 15 minutes for your selected place" else "Get notified when the NWS issues an alert for your selected place").uppercase(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RetroTokens.TextSecondary
                             )
@@ -419,7 +419,7 @@ fun SettingsScreen(
                                 color = RetroTokens.TextPrimary
                             )
                             Text(
-                                text = if (rainAlertsEnabled) "Checked every 15 minutes for your selected place" else "Get notified when rain is about to start for your selected place",
+                                text = (if (rainAlertsEnabled) "Checked every 15 minutes for your selected place" else "Get notified when rain is about to start for your selected place").uppercase(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RetroTokens.TextSecondary
                             )
@@ -466,7 +466,7 @@ fun SettingsScreen(
                                 color = RetroTokens.TextPrimary
                             )
                             Text(
-                                text = if (batteryExempt) "Battery optimization off - widget updates run on schedule" else "Battery optimization on - Doze can delay widget updates",
+                                text = (if (batteryExempt) "Battery optimization off - widget updates run on schedule" else "Battery optimization on - Doze can delay widget updates").uppercase(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RetroTokens.TextSecondary
                             )
@@ -477,7 +477,7 @@ fun SettingsScreen(
 
                     if (batteryExempt) {
                         Text(
-                            text = "No action needed - the system will not delay Aura Weather's background updates.",
+                            text = "No action needed - the system will not delay Aura Weather's background updates.".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextSecondary
                         )
@@ -495,7 +495,7 @@ fun SettingsScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Opens the system prompt - nothing changes until you allow it there. You can turn it off again in system Settings.",
+                            text = "Opens the system prompt - nothing changes until you allow it there. You can turn it off again in system Settings.".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextSecondary
                         )
@@ -645,7 +645,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "A Pirate Weather key turns on true 1-minute precipitation for the minute-cast - minute-by-minute rain for the next 60 minutes. Without a key, the minute-cast uses the 15-minute Open-Meteo interpolation. The \"KEY ACTIVE\" pill appears only once the app has actually fetched with your key. Free tier: 10,000 calls a month, no card required. Pirate Weather is a small community service with no SLA, and a new key can take about 20 minutes to go live. Core weather works keyless.",
+                        text = "A Pirate Weather key turns on true 1-minute precipitation for the minute-cast - minute-by-minute rain for the next 60 minutes. Without a key, the minute-cast uses the 15-minute Open-Meteo interpolation. The \"KEY ACTIVE\" pill appears only once the app has actually fetched with your key. Free tier: 10,000 calls a month, no card required. Pirate Weather is a small community service with no SLA, and a new key can take about 20 minutes to go live. Core weather works keyless.".uppercase(),
                         style = MaterialTheme.typography.bodySmall,
                         color = RetroTokens.TextSecondary
                     )
@@ -658,8 +658,8 @@ fun SettingsScreen(
                             inputKey = it
                             isSavedMessageVisible = false
                         },
-                        label = { Text("Pirate Weather API Key") },
-                        placeholder = { Text("Paste your API key here...") },
+                        label = { Text("Pirate Weather API Key".uppercase()) },
+                        placeholder = { Text("Paste your API key here...".uppercase()) },
                         singleLine = true,
                         visualTransformation = if (isKeyVisible) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
@@ -694,7 +694,7 @@ fun SettingsScreen(
                                     onSavePirateWeatherApiKey("")
                                 }
                             ) {
-                                Text("Clear", color = RetroTokens.HeaderRed)
+                                Text("Clear".uppercase(), color = RetroTokens.HeaderRed)
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                         }
@@ -717,7 +717,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "Need a key? Free API keys with 10,000 calls/month, no card required, are available at pirate-weather.apiable.io",
+                        text = "Need a key? Free API keys with 10,000 calls/month, no card required, are available at pirate-weather.apiable.io".uppercase(),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                         color = RetroTokens.TextSecondary
                     )
@@ -754,7 +754,7 @@ fun SettingsScreen(
                     AttributionRow("Radar Reflectivity", "Iowa Environmental Mesonet (IEM) / NEXRAD")
                     AttributionRow("Radar Basemap", "Esri World Dark Gray Base")
                     AttributionRow("Satellite Imagery", "NASA GIBS (EOSDIS) GOES-East ABI")
-                    AttributionRow("Display Font", "Star4000 Large/Small by Nick Smith (twcclassics.com), via the MIT-licensed ws4kp project")
+                    AttributionRow("Display Fonts", "Fjalla One (numerals) and Barlow Condensed Bold (words), SIL Open Font License 1.1")
                     AttributionRow("Background Music", "WeatherStar-inspired tracks from the ws4kp project (netbymatt/ws4kp), AI-generated and unencumbered by copyright")
                 }
             }
@@ -784,7 +784,7 @@ fun SettingsScreen(
                                 color = RetroTokens.TextPrimary
                             )
                             Text(
-                                text = "Installed version ${BuildConfig.VERSION_NAME}",
+                                text = "Installed version ${BuildConfig.VERSION_NAME}".uppercase(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RetroTokens.TextSecondary
                             )
@@ -823,7 +823,7 @@ fun SettingsScreen(
                                 ),
                                 shape = RetroShapes.medium
                             ) {
-                                Text("DOWNLOAD v$available")
+                                Text("DOWNLOAD v$available".uppercase())
                             }
                         }
                     }
@@ -832,24 +832,24 @@ fun SettingsScreen(
 
                     when {
                         UpdateChecker.checking -> Text(
-                            text = "Checking for updates...",
+                            text = "Checking for updates...".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextSecondary
                         )
                         UpdateChecker.downloadProgress in 0..100 -> Text(
-                            text = "Downloading version ${UpdateChecker.availableVersion}... ${UpdateChecker.downloadProgress}%",
+                            text = "Downloading version ${UpdateChecker.availableVersion}... ${UpdateChecker.downloadProgress}%".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextSecondary
                         )
                         UpdateChecker.availableVersion != null -> {
                             Text(
-                                text = "Version ${UpdateChecker.availableVersion} is available.",
+                                text = "Version ${UpdateChecker.availableVersion} is available.".uppercase(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = RetroTokens.TextSecondary
                             )
                             if (UpdateChecker.downloadUrl == null) {
                                 Text(
-                                    text = "It has no APK attached yet - check back later.",
+                                    text = "It has no APK attached yet - check back later.".uppercase(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = RetroTokens.TextSecondary
                                 )
@@ -857,33 +857,33 @@ fun SettingsScreen(
                             UpdateChecker.releaseNotes?.let { notes ->
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = notes.take(1000),
+                                    text = notes.take(1000).uppercase(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = RetroTokens.TextSecondary
                                 )
                             }
                             if (UpdateChecker.downloadProgress == -2) {
                                 Text(
-                                    text = "The download failed - check your connection and try again.",
+                                    text = "The download failed - check your connection and try again.".uppercase(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = RetroTokens.HeaderRed
                                 )
                             }
                             if (UpdateChecker.downloadProgress == -3) {
                                 Text(
-                                    text = "That download failed its check and was deleted - try again.",
+                                    text = "That download failed its check and was deleted - try again.".uppercase(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = RetroTokens.HeaderRed
                                 )
                             }
                         }
                         UpdateChecker.lastCheckOutcome == CheckOutcome.UP_TO_DATE -> Text(
-                            text = "You are up to date.",
+                            text = "You are up to date.".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextSecondary
                         )
                         UpdateChecker.lastCheckOutcome == CheckOutcome.FAILED -> Text(
-                            text = "The check failed - check your connection and try again.",
+                            text = "The check failed - check your connection and try again.".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.HeaderRed
                         )
@@ -910,7 +910,7 @@ fun SettingsScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Not an official NWS product. In an active tornado warning or severe weather emergency, always prioritize official National Weather Service broadcasts, NOAA Weather Radio, and local emergency management sirens.",
+                        text = "Not an official NWS product. In an active tornado warning or severe weather emergency, always prioritize official National Weather Service broadcasts, NOAA Weather Radio, and local emergency management sirens.".uppercase(),
                         style = MaterialTheme.typography.bodySmall,
                         color = RetroTokens.TextSecondary
                     )
@@ -961,7 +961,7 @@ fun SettingsScreen(
             title = { Text("ALLOW NOTIFICATIONS?", color = RetroTokens.TextPrimary) },
             text = {
                 Text(
-                    text = if (permissionFor == "rain") "Aura Weather checks the minute-cast every 15 minutes and notifies you when rain is about to start for your selected place. To receive those warnings, allow notifications." else "Aura Weather checks for National Weather Service alerts every 15 minutes and notifies you when a new one is issued for your selected place. To receive those warnings, allow notifications.",
+                    text = (if (permissionFor == "rain") "Aura Weather checks the minute-cast every 15 minutes and notifies you when rain is about to start for your selected place. To receive those warnings, allow notifications." else "Aura Weather checks for National Weather Service alerts every 15 minutes and notifies you when a new one is issued for your selected place. To receive those warnings, allow notifications.").uppercase(),
                     style = MaterialTheme.typography.bodyMedium,
                     color = RetroTokens.TextSecondary
                 )
@@ -1039,7 +1039,7 @@ private fun AttributionRow(title: String, source: String) {
             color = RetroTokens.TextPrimary
         )
         Text(
-            text = source,
+            text = source.uppercase(),
             style = MaterialTheme.typography.bodySmall,
             color = RetroTokens.TextSecondary
         )
@@ -1076,8 +1076,8 @@ private fun SearchPlaceDialog(
                         query = it
                         onQueryChange(it)
                     },
-                    label = { Text("City, zip code, or street address") },
-                    placeholder = { Text("Try Crittenden, KY or 20 Ferguson Blvd") },
+                    label = { Text("City, zip code, or street address".uppercase()) },
+                    placeholder = { Text("Try Crittenden, KY or 20 Ferguson Blvd".uppercase()) },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = RetroTokens.TextPrimary,
@@ -1093,14 +1093,14 @@ private fun SearchPlaceDialog(
                 when (val state = searchState) {
                     is PlaceSearchUiState.Idle -> {
                         Text(
-                            text = "Search a city, \"City, ST\", a zip code, or a street address. Tap a result to add it.",
+                            text = "Search a city, \"City, ST\", a zip code, or a street address. Tap a result to add it.".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextSecondary
                         )
                     }
                     is PlaceSearchUiState.Searching -> {
                         Text(
-                            text = "Searching...",
+                            text = "Searching...".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.TextSecondary
                         )
@@ -1129,7 +1129,7 @@ private fun SearchPlaceDialog(
                                         )
                                         if (result.detailLine().isNotBlank()) {
                                             Text(
-                                                text = result.detailLine(),
+                                                text = result.detailLine().uppercase(),
                                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                                 color = RetroTokens.TextSecondary
                                             )
@@ -1142,7 +1142,7 @@ private fun SearchPlaceDialog(
                         // when its results are shown (0.4.0).
                         if (state.results.any { it.source == PlaceSearchSource.NOMINATIM }) {
                             Text(
-                                text = "© OpenStreetMap contributors",
+                                text = "© OpenStreetMap contributors".uppercase(),
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = RetroTokens.TextSecondary
                             )
@@ -1150,14 +1150,14 @@ private fun SearchPlaceDialog(
                     }
                     is PlaceSearchUiState.NoResults -> {
                         Text(
-                            text = "No places found for '${state.query}' - check the spelling or add a state, e.g. Crittenden, KY.",
+                            text = "No places found for '${state.query}' - check the spelling or add a state, e.g. Crittenden, KY.".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.HeaderRed
                         )
                     }
                     is PlaceSearchUiState.Failed -> {
                         Text(
-                            text = "Search failed - check your connection and try again.",
+                            text = "Search failed - check your connection and try again.".uppercase(),
                             style = MaterialTheme.typography.bodySmall,
                             color = RetroTokens.HeaderRed
                         )
@@ -1172,7 +1172,7 @@ private fun SearchPlaceDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = RetroTokens.TextSecondary)
+                Text("Cancel".uppercase(), color = RetroTokens.TextSecondary)
             }
         },
         containerColor = RetroTokens.PanelLight
@@ -1198,7 +1198,7 @@ private fun AddPlaceDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("City or Place Name") },
+                    label = { Text("City or Place Name".uppercase()) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = RetroTokens.TextPrimary,
                         unfocusedTextColor = RetroTokens.TextPrimary
@@ -1209,7 +1209,7 @@ private fun AddPlaceDialog(
                 OutlinedTextField(
                     value = stateCode,
                     onValueChange = { stateCode = it },
-                    label = { Text("State Code (e.g. KY, OH)") },
+                    label = { Text("State Code (e.g. KY, OH)".uppercase()) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = RetroTokens.TextPrimary,
                         unfocusedTextColor = RetroTokens.TextPrimary
@@ -1220,7 +1220,7 @@ private fun AddPlaceDialog(
                 OutlinedTextField(
                     value = latStr,
                     onValueChange = { latStr = it },
-                    label = { Text("Latitude (e.g. 39.08)") },
+                    label = { Text("Latitude (e.g. 39.08)".uppercase()) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = RetroTokens.TextPrimary,
                         unfocusedTextColor = RetroTokens.TextPrimary
@@ -1231,7 +1231,7 @@ private fun AddPlaceDialog(
                 OutlinedTextField(
                     value = lonStr,
                     onValueChange = { lonStr = it },
-                    label = { Text("Longitude (e.g. -84.51)") },
+                    label = { Text("Longitude (e.g. -84.51)".uppercase()) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = RetroTokens.TextPrimary,
                         unfocusedTextColor = RetroTokens.TextPrimary
@@ -1240,7 +1240,7 @@ private fun AddPlaceDialog(
                 )
 
                 if (errorMsg != null) {
-                    Text(text = errorMsg!!, color = RetroTokens.HeaderRed, style = MaterialTheme.typography.bodySmall)
+                    Text(text = errorMsg!!.uppercase(), color = RetroTokens.HeaderRed, style = MaterialTheme.typography.bodySmall)
                 }
             }
         },
@@ -1261,7 +1261,7 @@ private fun AddPlaceDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = RetroTokens.TextSecondary)
+                Text("Cancel".uppercase(), color = RetroTokens.TextSecondary)
             }
         },
         containerColor = RetroTokens.PanelLight

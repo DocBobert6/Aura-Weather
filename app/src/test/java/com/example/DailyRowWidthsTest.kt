@@ -12,7 +12,7 @@ import org.junit.Test
 /**
  * Build 1 (v0.5.0) daily-row widths: full condition words where they
  * fit, the 0.3.3 short code only where they cannot. The width model is
- * the documented Star4000 advance math (973/2048 em at 14sp + 0.25sp
+ * the documented Barlow Condensed advance math (475/1000 em at 14sp + 0.25sp
  * letter spacing = 6.90dp per char); the column is screen width minus
  * the row's real fixed columns + paddings (see DailyShortCodes.kt).
  * Every test recomputes the numbers independently of the helper where
@@ -23,7 +23,7 @@ class DailyRowWidthsTest {
     // Independently recomputed advance, same documented basis as the
     // helper (Double here, Float there — the 0.01dp tolerance below
     // covers the rounding).
-    private val advanceDpPerChar = 973.0 / 2048.0 * 14.0 + 0.25
+    private val advanceDpPerChar = 475.0 / 1000.0 * 14.0 + 0.25
 
     private fun fullWord(condition: WeatherCondition): String =
         condition.displayName.uppercase()
@@ -143,7 +143,7 @@ class DailyRowWidthsTest {
         // - Amount 50dp: longest formatted amount is 8 chars
         //   ("99.99 in" / "999.9 mm") at labelSmall 11sp + 0.5sp
         //   letter spacing = 5.73dp a char.
-        val amountAdvance = 973.0 / 2048.0 * 11.0 + 0.5
+        val amountAdvance = 475.0 / 1000.0 * 11.0 + 0.5
         assertTrue("8-char amount must fit the 50dp amount column", 8 * amountAdvance <= 50.0)
         // - LO/HI 54dp (untouched): worst imperial "LO -22°",
         //   7 chars at 14sp.

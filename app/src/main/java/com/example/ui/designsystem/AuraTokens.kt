@@ -79,7 +79,7 @@ object AuraColors {
     // a dBZ legend.
     val RadarLegend: List<Pair<String, Color>> = listOf(
         // Hyphen-minus, not an en dash: U+2013 is an empty glyph in
-        // Star4000 and renders as a blank gap ("5 20").
+        // the retro faces and renders as a blank gap ("5 20").
         "Light 5-20" to Color(0xFF00E676),
         "Moderate 20-35" to Color(0xFFFFEA00),
         "Heavy 35-50" to Color(0xFFFF9100),

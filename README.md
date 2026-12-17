@@ -2,10 +2,16 @@
 
 Aura Weather is a native Android weather application built with Kotlin, Jetpack Compose, Material 3, and Room. It works anywhere: pick a place (or use your current location) and it shows that place's forecasts, live NWS observations and active alerts where NWS coverage exists, composite radar loops, 60-minute nowcasting, air quality, and solar/lunar dynamics. No place is pre-chosen and no region is baked in.
 
-The look is the classic late-90s / early-2000s Weather Channel local forecast — solid navy panels, a navy header bar with a yellow title and a sun-mark logo, yellow temperatures and white text in the Star4000 faces, a bottom ticker, and a regional map forecast. There is no theme picker and no light variant: the retro look is the only UI.
+The look is the classic late-90s / early-2000s Weather Channel local forecast — solid navy panels, a navy header bar with a yellow title and a sun-mark logo, yellow temperatures and white text in Fjalla One numerals and Barlow Condensed words, a bottom ticker, and a regional map forecast. There is no theme picker and no light variant: the retro look is the only UI.
 
 ## Status
 
+0.5.6 — (`versionName "0.5.6"` / `versionCode 26` in
+`app/build.gradle.kts`), arm64-only APK. The type is now Fjalla One
+for numerals and Barlow Condensed for words throughout the app, the
+widgets, and the regional-map labels and temperatures, with the
+all-caps presentation kept, and the black bar under the header is
+fixed; installs straight over 0.5.5.
 0.5.5 — tag `v0.5.5` (`versionName "0.5.5"` / `versionCode 25` in
 `app/build.gradle.kts`), arm64-only APK. The CRT softness is lighter
 now, and dark lines no longer appear at card edges while scrolling;
@@ -79,7 +85,7 @@ daylight; the wind arrow points downwind; the air-quality gauge is
 an era segmented bar with a CURRENT HOUR label on the pollutant
 numbers; and the all-clear alerts card is tighter. It follows 0.3.2,
 which did the widget audit, done properly: the widgets now actually
-show the Star4000 type (drawn as bitmaps, since the home screen
+show the retro type (drawn as bitmaps, since the home screen
 would not use the bundled font); the hourly strip is the right height
 and its first cell agrees with the app about right now; the radar
 widget falls back to the most recent frame that works, labelled
@@ -93,7 +99,7 @@ current temperature when the real high is missing — it shows "H: --"
 instead — and the
 14-day outlook starts at today, so TODAY is actually today. It follows
 0.3.0, which added IN 6H future radar, the lighter CRT vignette,
-RemoteViews widgets with Star4000 and a square 2×2 main widget, and a
+RemoteViews widgets with the retro faces and a square 2×2 main widget, and a
 4×2 radar widget (15-min refresh, for that widget only). 0.2.0 added
 place search and
 remove-a-location: Settings → SAVED PLACES → ADD now searches a city,
@@ -119,7 +125,7 @@ release keystore and attaches it to the GitHub release.
 
 2. **Retro WeatherStar 4000-style UI**
    - Solid navy panels, a navy header (sun-mark logo box, tab title, live clock in the place's timezone), and a solid navy bottom bar with the same five tabs (Forecast, Radar, Alerts, Air Quality, Settings) and a yellow active indicator.
-   - Star4000 Large / Small type throughout — the WeatherStar 4000 faces, originally created by Nick Smith (twcclassics.com), redistributed in the MIT-licensed ws4kp / FUN-WeatherStar-4000 fan projects. Large is the display face (headings, big temperatures); Small is the label/body face. Text is rendered in the retro all-caps style.
+   - Two-font retro type throughout — Fjalla One for numerals and temperatures, Barlow Condensed Bold for names, headers, and body text. Both are SIL Open Font License 1.1 (licence texts in `licenses/`). Text is rendered in the retro all-caps style.
    - A bottom ticker above the nav bar rotates visibility, pressure, wind, and dew point (6 seconds per item; missing facts are skipped). Humidity is not in the ticker — it already lives in the detail grid. There is no ceiling field in the data model, so the ticker does not show one.
    - Background music: four WeatherStar-inspired smooth-jazz tracks from the ws4kp project (netbymatt/ws4kp), AI-generated and unencumbered by copyright, played in random order at a fixed low volume (15%) only while the app is open — no foreground service, no notification. A small music-note toggle on the Home header turns it on/off (off by default, remembered).
 
@@ -161,7 +167,7 @@ release keystore and attaches it to the GitHub release.
    - Both are off by default. Turning notifications off cancels the worker.
 
 10. **Home-Screen Widgets** (classic RemoteViews, not Glance — Glance cannot use custom fonts)
-    - A main widget and an hourly-strip widget, both in the Star4000 faces like the rest of the app. The main widget is square (2×2) by default and resizes up to 4×2; the strip widget stays 4×1 and shows 4, 5, or 6 hours depending on its width. Both are cache-only (they show the last fetched data, never fetch themselves) and refresh hourly.
+    - A main widget and an hourly-strip widget, both in the retro faces like the rest of the app. The main widget is square (2×2) by default and resizes up to 4×2; the strip widget stays 4×1 and shows 4, 5, or 6 hours depending on its width. Both are cache-only (they show the last fetched data, never fetch themselves) and refresh hourly.
     - A 4×2 radar widget: a still radar picture for the selected place (newest MRMS frame over the dark basemap, CRT baked in), refreshed every 15 minutes — for this widget only — stepping through now, +15 and +30 minutes on successive refreshes, with a label saying which frame it is. Tap opens the radar tab. If a refresh fails it keeps the last picture, labelled stale.
 
 11. **In-App Updater (manual check only)**
@@ -186,7 +192,7 @@ release keystore and attaches it to the GitHub release.
 - **Iowa Environmental Mesonet (IEM)**: Iowa State University / NOAA NEXRAD Level III composite tile cache — the last-resort live-radar fallback, and the tile host for HRRR simulated reflectivity in the IN 6H / IN 24H / IN 48H forecast ranges.
 - **Esri World Dark Gray Base**: dark basemap under the radar and the regional map (keyless, `server.arcgisonline.com`). CARTO dark_all now returns an "API KEY REQUIRED" watermark tile and cannot be used.
 - **NASA GIBS**: Global Imagery Browse Services (EOSDIS) GOES-East ABI Satellite layers.
-- **Display font**: Star4000 Large / Small, originally created by Nick Smith (twcclassics.com), redistributed in the MIT-licensed ws4kp / FUN-WeatherStar-4000 fan projects.
+- **Display fonts**: Fjalla One (numerals/temperatures) and Barlow Condensed Bold (names/headers/body), both SIL Open Font License 1.1; licence texts are in `licenses/`.
 - **Background music**: WeatherStar-inspired smooth-jazz tracks from the ws4kp project (netbymatt/ws4kp), AI-generated and unencumbered by copyright.
 
 Removed sources: Tomorrow.io and AirNow were removed in the 2026-11-10 audit build — their free plans cannot deliver 1-minute precipitation, pollen, or a station AQI. Rainbow was also removed (its free plan requires a card).

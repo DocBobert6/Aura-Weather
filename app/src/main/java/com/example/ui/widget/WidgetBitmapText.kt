@@ -7,47 +7,45 @@ import kotlin.math.max
  * Pure bitmap-text helpers for the classic RemoteViews widgets (Item 3,
  * 0.3.2). The @font/ XML route failed on Robert's Pixel launcher — all
  * three widgets rendered system sans despite
- * `android:fontFamily="@font/star4000_*"` — so widget text is now drawn
- * with the Star4000 Typeface on a Canvas into a bitmap and set via
+ * `android:fontFamily="@font/..."` — so widget text is now drawn
+ * with the bundled Typefaces on a Canvas into a bitmap and set via
  * `RemoteViews.setImageViewBitmap` (see [WidgetTextBitmapRenderer]).
  * This file holds the part of that pipeline that needs no Android:
  * sanitising, ellipsising, bitmap sizing, and the Binder budget check.
  * It is pure Kotlin, so it is unit-testable here and in CI.
  */
 
-/** Which Star4000 face a widget text run uses. */
+/** Which bundled face a widget text run uses. */
 enum class WidgetTextFace {
-    /** Display face: big temperatures. */
+    /** Numeral face (Fjalla One): temperatures and pure numbers. */
     Large,
 
-    /** Label/body face: everything else. */
+    /** Word face (Barlow Condensed Bold): names, labels, mixed text. */
     Small
 }
 
 /**
- * Star4000 has no en dash (U+2013), em dash (U+2014), or ellipsis
- * (U+2026) glyphs — they render blank. The same is true of the micro
- * sign (U+00B5), the superscripts 1/2/3 (U+00B9/U+00B2/U+00B3), the
- * subscript digits (U+2080-U+2089, which render as the missing-glyph
- * box, not blank), the middot (U+00B7), the multiply sign (U+00D7),
- * and the minus sign (U+2212) — all verified with a PIL ink probe of
- * both star4000_large.ttf and star4000_small.ttf (0 ink pixels each;
- * the degree sign U+00B0, the bullet U+2022, and the curly quotes do
- * have ink and are left alone). Strings rendered in a Star4000 face
- * pass through here so a stray character never vanishes or turns
- * into a box. Same rule as HomeScreen's star4000Safe (L-8);
- * duplicated here because this file must stay free of Compose/Android
- * imports for the pure tests.
+ * All-caps presentation, enforced in code: both bundled faces have
+ * real lowercase, so retro text is uppercased explicitly instead of
+ * relying on caps-only glyphs. Pure, so the caps rule is unit-tested.
  */
-fun star4000Safe(text: String): String =
-    text.replace("\u2014", "-").replace("\u2013", "-").replace("\u2026", "...")
-        .replace("\u00B5", "U")
-        .replace("\u00B9", "1").replace("\u00B2", "2").replace("\u00B3", "3")
-        .replace("\u2080", "0").replace("\u2081", "1").replace("\u2082", "2")
+fun retroCaps(text: String): String = text.uppercase(java.util.Locale.US)
+
+/**
+ * Glyph safety for the bundled faces, verified from both TTF cmaps
+ * (Build 5): Fjalla One and Barlow Condensed Bold both carry digits,
+ * degree, %, /, :, -, +, middot, parentheses, accented Latin, the
+ * micro sign, superscript 1/2/3, en/em dashes, ellipsis, bullet,
+ * curly quotes, multiply and minus signs — none of those need
+ * rewriting any more. The one gap is subscript digits (U+2080-U+2089),
+ * absent from Barlow Condensed (the word face), so subscripts still
+ * fold to plain digits rather than rendering as a missing-glyph box.
+ */
+fun retroGlyphSafe(text: String): String =
+    text.replace("\u2080", "0").replace("\u2081", "1").replace("\u2082", "2")
         .replace("\u2083", "3").replace("\u2084", "4").replace("\u2085", "5")
         .replace("\u2086", "6").replace("\u2087", "7").replace("\u2088", "8")
         .replace("\u2089", "9")
-        .replace("\u00B7", "-").replace("\u00D7", "x").replace("\u2212", "-")
 
 /** Bytes per pixel of Bitmap.Config.ARGB_8888 — the renderer's config. */
 const val WIDGET_BITMAP_BYTES_PER_PIXEL = 4
@@ -95,7 +93,7 @@ fun computeBitmapSize(
 /**
  * Ellipsize [text] to fit [maxWidthPx] as measured by [measure], keeping
  * as many leading characters as will fit and appending "..." (three
- * periods — Star4000 has no U+2026 ellipsis glyph). Text that already
+ * periods, matching the retro presentation). Text that already
  * fits is returned unchanged; text that cannot fit even "..." returns
  * "" so the caller can hide the view instead of drawing a stub.
  */

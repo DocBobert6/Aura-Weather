@@ -27,7 +27,7 @@ import kotlin.math.abs
 
 /**
  * Widget audit #4, item D: the widget draws the SAME artwork as the
- * app, and its Star4000 sizes read like the app's typography.
+ * app, and its retro type sizes read like the app's typography.
  *
  * Pure Kotlin — no Compose, no Android — so it runs in the kotlinc +
  * JUnit harness. `getWeatherIcon` itself is Compose (CI-only); what
@@ -249,7 +249,7 @@ class WidgetAppIconArtworkTest {
         }
     }
 
-    // --- Star4000 sizes read like the app's typography -----------------
+    // --- retro type sizes read like the app's typography -----------------
     // App references (Type.kt / HomeScreen.kt): hero temp displayLarge
     // 72sp with a 68dp icon, place titleLarge 22sp, condition
     // titleMedium 16sp, hourly label labelSmall 11sp, hourly temp
@@ -302,7 +302,7 @@ class WidgetAppIconArtworkTest {
     fun testWidgetLayoutsUseBitmapTextOnly() {
         // The @font/ XML route failed on Robert's Pixel launcher (all
         // widgets rendered system sans, proved 2026-11-16), so widget
-        // text is bitmap-rendered Star4000 and no widget layout may
+        // text is bitmap-rendered retro text and no widget layout may
         // carry a TextView, a fontFamily, a <Space> or an <include>.
         // (widget_preview.xml is the picker preview, not a widget
         // layout, and is out of scope here.)

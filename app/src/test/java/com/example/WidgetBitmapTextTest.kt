@@ -7,7 +7,8 @@ import com.example.ui.widget.bitmapByteSize
 import com.example.ui.widget.bitmapFitsBinderBudget
 import com.example.ui.widget.computeBitmapSize
 import com.example.ui.widget.ellipsizeToWidth
-import com.example.ui.widget.star4000Safe
+import com.example.ui.widget.retroCaps
+import com.example.ui.widget.retroGlyphSafe
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,23 +23,24 @@ import org.junit.Test
  */
 class WidgetBitmapTextTest {
 
-    // star4000Safe: Star4000 has no en/em dash or ellipsis glyphs.
+    // retroGlyphSafe/retroCaps: both bundled faces carry dashes and
+    // ellipsis now; caps are forced in code (see RetroGlyphSafeTest).
 
     @Test
-    fun testStar4000Safe_replacesDashesAndEllipsis() {
-        assertEquals("A-B-C...", star4000Safe("A\u2014B\u2013C\u2026"))
+    fun testRetroGlyphSafe_dashesAndEllipsisSurvive() {
+        assertEquals("A\u2014B\u2013C\u2026", retroGlyphSafe("A\u2014B\u2013C\u2026"))
     }
 
     @Test
-    fun testStar4000Safe_leavesPlainTextAlone() {
-        assertEquals("72\u00B0F CLEAR", star4000Safe("72\u00B0F CLEAR"))
-        assertEquals("CRITTENDEN, KY", star4000Safe("CRITTENDEN, KY"))
-        assertEquals("H 63\u00B0 / L 42\u00B0", star4000Safe("H 63\u00B0 / L 42\u00B0"))
+    fun testRetroCaps_widgetRunsAreAllCaps() {
+        assertEquals("72\u00B0F CLEAR", retroCaps(retroGlyphSafe("72\u00B0F Clear")))
+        assertEquals("CRITTENDEN, KY", retroCaps(retroGlyphSafe("Crittenden, KY")))
+        assertEquals("H 63\u00B0 / L 42\u00B0", retroCaps(retroGlyphSafe("H 63\u00B0 / L 42\u00B0")))
     }
 
     @Test
-    fun testStar4000Safe_emptyStaysEmpty() {
-        assertEquals("", star4000Safe(""))
+    fun testRetroGlyphSafe_emptyStaysEmpty() {
+        assertEquals("", retroGlyphSafe(""))
     }
 
     // ellipsizeToWidth, with a fake measurer (10px per char).
@@ -75,7 +77,7 @@ class WidgetBitmapTextTest {
 
     @Test
     fun testEllipsize_usesDotsNotUnicodeEllipsis() {
-        // Star4000 has no U+2026 glyph; the suffix must be three periods.
+        // The suffix is three periods, matching the retro presentation.
         val result = ellipsizeToWidth("ABCDEFGHIJ", 50f, measure)
         assertTrue(result.endsWith("..."))
         assertFalse(result.contains("\u2026"))

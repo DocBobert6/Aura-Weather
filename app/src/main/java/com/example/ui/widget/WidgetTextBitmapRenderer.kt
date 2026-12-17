@@ -11,7 +11,7 @@ import com.example.R
 import kotlin.math.max
 
 /**
- * Bitmap-rendered Star4000 text for the classic RemoteViews widgets
+ * Bitmap-rendered retro text for the classic RemoteViews widgets
  * (Item 3, 0.3.2).
  *
  * Why bitmaps: the @font/ XML route (`android:fontFamily="@font/..."` in
@@ -20,7 +20,7 @@ import kotlin.math.max
  * actual TTFs and comparing letterforms against his screenshot). The
  * launcher's RemoteViews inflation does not resolve the bundled font,
  * so the only route that cannot be undone by the host is drawing the
- * text ourselves: load the Star4000 Typeface from the font resources,
+ * text ourselves: load the bundled Typeface from the font resources,
  * draw each text run with it on a Canvas into a small bitmap, and set
  * it with `RemoteViews.setImageViewBitmap`. A bitmap carries its own
  * pixels; no host font resolution is involved.
@@ -31,7 +31,7 @@ import kotlin.math.max
  * itself remains the accessible surface.
  *
  * Safety: this renderer NEVER throws out of [renderText]. A failed font
- * load falls back to the system typeface (still Star4000-shaped layout,
+ * load falls back to the system typeface (still retro-shaped layout,
  * still legible); any other failure returns null and the caller hides
  * that run, so a widget update can never crash on text. Bitmaps are
  * text runs only, never full-widget bitmaps, and each run is checked
@@ -55,7 +55,7 @@ object WidgetTextBitmapRenderer {
     private var smallLoaded = false
 
     /**
-     * The Star4000 Typeface for [face], loaded once and cached (a load
+     * The bundled Typeface for [face], loaded once and cached (a load
      * failure is cached too, as the system fallback, so a broken font
      * can never make every update re-attempt it). `ResourcesCompat`
      * covers API 24+; minSdk is 24.
@@ -65,7 +65,7 @@ object WidgetTextBitmapRenderer {
             WidgetTextFace.Large -> synchronized(this) {
                 if (!largeLoaded) {
                     largeTypeface = runCatching {
-                        ResourcesCompat.getFont(context, R.font.star4000_large)
+                        ResourcesCompat.getFont(context, R.font.fjalla_one_regular)
                     }.getOrNull() ?: Typeface.DEFAULT_BOLD
                     largeLoaded = true
                 }
@@ -74,7 +74,7 @@ object WidgetTextBitmapRenderer {
             WidgetTextFace.Small -> synchronized(this) {
                 if (!smallLoaded) {
                     smallTypeface = runCatching {
-                        ResourcesCompat.getFont(context, R.font.star4000_small)
+                        ResourcesCompat.getFont(context, R.font.barlow_condensed_bold)
                     }.getOrNull() ?: Typeface.DEFAULT
                     smallLoaded = true
                 }
@@ -84,7 +84,7 @@ object WidgetTextBitmapRenderer {
     }
 
     /**
-     * Render [text] as a bitmap in the Star4000 [face] at [textSizeSp],
+     * Render [text] as a bitmap in the bundled [face] at [textSizeSp],
      * in [color], ellipsised to [maxWidthDp] when it would overflow.
      * Returns null for blank text, text that cannot fit even "...", a
      * run over the Binder budget, or any rendering failure — never throws.
@@ -98,7 +98,7 @@ object WidgetTextBitmapRenderer {
         maxWidthDp: Float
     ): Bitmap? {
         return try {
-            val safe = star4000Safe(text)
+            val safe = retroCaps(retroGlyphSafe(text))
             if (safe.isBlank()) return null
             val metrics = context.resources.displayMetrics
             val textSizePx = TypedValue.applyDimension(

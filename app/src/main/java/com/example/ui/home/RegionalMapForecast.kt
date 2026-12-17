@@ -45,6 +45,7 @@ import com.example.domain.model.RegionalPoint
 import com.example.ui.designsystem.RetroPanel
 import com.example.ui.designsystem.RetroShapes
 import com.example.ui.designsystem.RetroTokens
+import com.example.ui.theme.FjallaOne
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.roundToInt
@@ -237,7 +238,7 @@ private fun RegionalStaticMap(
 
 /** One plotted city: white name with a hard shadow (so it reads on the
  * map), yellow temperature, small condition icon. All uppercase,
- * Star4000 via the theme typography. */
+ * Barlow Condensed for the name, Fjalla One for the temperature. */
 @Composable
 private fun RegionalCityLabel(
     point: RegionalPoint,
@@ -268,7 +269,7 @@ private fun RegionalCityLabel(
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = (point.tempC?.let { unitFormatter.formatTemperature(it) } ?: "--").uppercase(),
-                style = MaterialTheme.typography.titleMedium.copy(shadow = hardShadow),
+                style = MaterialTheme.typography.titleMedium.copy(shadow = hardShadow, fontFamily = FjallaOne),
                 fontWeight = FontWeight.Bold,
                 color = RetroTokens.Yellow
             )

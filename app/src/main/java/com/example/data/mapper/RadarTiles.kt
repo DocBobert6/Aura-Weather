@@ -87,7 +87,7 @@ enum class RadarRange(val title: String, val isForecast: Boolean) {
     /** Short label for the segmented control: four options share one
      * row, so the full titles ("FUTURE 24H") would clip. "IN 6H" /
      * "IN 24H" / "IN 48H" still say how far ahead. (Measured against
-     * the Star4000Small advances at 12sp: the widest label "IN 48H"
+     * the Barlow Condensed advances at 12sp: the widest label "IN 48H"
      * is 34.2dp + 8dp padding against a ~70dp cell even on a 320dp
      * screen, so the four-pill row does not clip.) */
     val shortTitle: String

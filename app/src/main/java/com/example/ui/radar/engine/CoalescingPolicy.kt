@@ -276,7 +276,7 @@ private fun oneDecimal(value: Double): String {
  * fetched for this generation ([totalBytesFetched]). Same shape as
  * the old text (`"FIRST LOAD ABOUT 100 KB THEN CACHED"`) but with
  * the measured number in place of the estimate — the number is
- * only ever written after the bytes exist. Star4000-safe: capitals,
+ * only ever written after the bytes exist. Retro-safe: capitals,
  * digits, spaces and periods only.
  */
 fun loopLoadCostText(totalBytesFetched: Long): String =

@@ -48,10 +48,10 @@ class DailyShortCodesTest {
 
     @Test
     fun widestCodeFitsTheDailyColumn() {
-        // star4000_small, measured with fontTools: every capital advances
-        // 973/2048 em, so at 14sp one char is 973/2048 * 14 = 6.65dp, plus
+        // Barlow Condensed Bold, measured with fontTools: the widest full word averages
+        // 475/1000 em, so at 14sp one char is 475/1000 * 14 = 6.65dp, plus
         // the bodyMedium letter spacing of 0.25sp per char.
-        val advanceDpPerChar = 973.0 / 2048.0 * 14.0 + 0.25
+        val advanceDpPerChar = 475.0 / 1000.0 * 14.0 + 0.25
         var widest = 0
         for (condition in WeatherCondition.values()) {
             widest = maxOf(widest, shortConditionCode(condition).length)

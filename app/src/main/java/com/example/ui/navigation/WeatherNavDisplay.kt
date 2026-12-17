@@ -522,7 +522,7 @@ private fun RetroHeader(
     // The title follows the current tab only. The place name is NOT
     // appended here — the PlaceRow pill below the header already shows
     // it, and appending it overflowed the title (the em dash and the
-    // ellipsis are empty glyphs in Star4000, so it truncated hard).
+    // title truncated hard against the clock).
     val title = destination.label.uppercase()
     Row(
         modifier = modifier
@@ -657,11 +657,11 @@ private fun buildTickerItems(
     val current = state?.current ?: return emptyList()
     val items = mutableListOf<String>()
     current.visibilityM?.let {
-        val desc = visibilityDescriptor(it)?.let { d -> " ($d)" } ?: ""
+        val desc = visibilityDescriptor(it)?.let { d -> " (${d.uppercase()})" } ?: ""
         items.add("VISIBILITY: ${unitFormatter.formatVisibility(it).uppercase()}$desc")
     }
     current.pressurePa?.let {
-        val desc = pressureDescriptor(it)?.let { d -> " ($d)" } ?: ""
+        val desc = pressureDescriptor(it)?.let { d -> " (${d.uppercase()})" } ?: ""
         items.add("BAROMETRIC PRESSURE: ${unitFormatter.formatPressure(it).uppercase()}$desc")
     }
     current.windMs?.let {
